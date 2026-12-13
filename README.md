@@ -245,7 +245,23 @@ https://repo.weearc.top/gentoo-overlay-tools/
 
 Keep the repo.weearc.top CNAME on the user-site repository and its DNS record pointed directly to weearc.github.io. Do not assign repo.weearc.top separately to this project repository. With the custom Actions publishing workflow, a docs/CNAME file is not required.
 
-If HTTPS is not yet available, open Settings → Pages in weearc/weearc.github.io, confirm the custom domain is repo.weearc.top, wait for the certificate check to complete, then enable Enforce HTTPS. The project repository inherits that domain; its Pages settings should not claim a second custom domain.
+If HTTPS is not yet available:
+
+1. Confirm that the DNS record is a CNAME for repo.weearc.top pointing directly to weearc.github.io. Do not point it to repo.weearc.top itself or to a repository path.
+2. Check whether CAA records exist on repo.weearc.top or its parent zone weearc.top. If CAA restrictions are configured, they must allow letsencrypt.org.
+3. Open Settings → Pages in weearc/weearc.github.io, confirm the custom domain is repo.weearc.top, and wait for GitHub's certificate check. DNS propagation can take up to 24 hours.
+4. If GitHub continues to show "Certificate not yet created" after DNS is correct, remove and re-add the custom domain in that same user-site Pages settings page to restart certificate provisioning. Then enable Enforce HTTPS when the option becomes available.
+
+Useful checks from a terminal:
+
+~~~sh
+dig +noall +answer CNAME repo.weearc.top
+dig +noall +answer CAA repo.weearc.top
+dig +noall +answer CAA weearc.top
+curl -I -L https://repo.weearc.top/gentoo-overlay-tools/guide.html
+~~~
+
+The project repository inherits the user-site domain; its Pages settings should not claim a second custom domain.
 
 ## Safety and limitations
 

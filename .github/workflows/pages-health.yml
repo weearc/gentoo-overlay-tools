@@ -1,0 +1,60 @@
+name: Pages health
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - master
+    paths:
+      - "docs/**"
+      - ".github/workflows/pages-health.yml"
+
+permissions: {}
+
+jobs:
+  dns-and-https:
+    name: Check custom-domain DNS and HTTPS
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Inspect DNS records
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "=== CNAME ==="
+          dig +noall +answer CNAME repo.weearc.top || true
+          echo "=== A ==="
+          dig +noall +answer A repo.weearc.top || true
+          echo "=== AAAA ==="
+          dig +noall +answer AAAA repo.weearc.top || true
+          echo "=== CAA (host) ==="
+          dig +noall +answer CAA repo.weearc.top || true
+          echo "=== CAA (parent zone) ==="
+          dig +noall +answer CAA weearc.top || true
+          cname="$(dig +short CNAME repo.weearc.top | sed 's/\.$//' | tail -n1)"
+          if [[ -n "$cname" && "$cname" != "weearc.github.io" ]]; then
+            echo "::warning::repo.weearc.top currently aliases to $cname; expected weearc.github.io."
+          elif [[ -z "$cname" ]]; then
+            echo "::notice::No visible CNAME answer. Check whether the DNS provider proxies the record; inspect the A/AAAA answers above."
+          else
+            echo "CNAME target matches weearc.github.io."
+          fi
+
+      - name: Wait for Pages deployment and test HTTPS
+        shell: bash
+        run: |
+          set -u
+          url="https://repo.weearc.top/gentoo-overlay-tools/guide.html"
+          for attempt in $(seq 1 12); do
+            echo "HTTPS probe $attempt/12: $url"
+            result="$(curl -sS -L -o /dev/null -w '%{http_code}' --connect-timeout 8 --max-time 20 "$url" 2>&1)" || true
+            echo "$result"
+            if [[ "$result" == "200" ]]; then
+              echo "Custom-domain HTTPS is serving the guide page."
+              exit 0
+            fi
+            sleep 15
+          done
+          echo "::error::The guide page did not return HTTP 200 over HTTPS. Check the Pages certificate status, DNS CNAME, and CAA records."
+          curl -Iv --connect-timeout 8 --max-time 20 "$url" || true
+          exit 1

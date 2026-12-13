@@ -251,7 +251,23 @@ https://repo.weearc.top/gentoo-overlay-tools/
 
 请保留用户站点仓库中的 repo.weearc.top CNAME，并让 DNS 记录直接指向 weearc.github.io。不要在本项目仓库中再次单独绑定同一个域名。本项目通过 GitHub Actions 发布，因此不需要 docs/CNAME 文件。
 
-如果 HTTPS 尚不可用，请打开用户站点仓库 weearc/weearc.github.io 的 Settings → Pages，确认 Custom domain 为 repo.weearc.top，等待证书检查完成，然后启用 Enforce HTTPS。项目仓库继承用户站点域名，不应再单独申请同一个域名。
+如果 HTTPS 尚不可用，可以按下面顺序检查：
+
+1. 确认 DNS 中 repo.weearc.top 的 CNAME 直接指向 weearc.github.io，不要指向 repo.weearc.top 自身，也不要附加仓库路径。
+2. 检查 repo.weearc.top 或父级 weearc.top 是否配置了 CAA 记录。如果设置了 CAA 限制，必须允许 letsencrypt.org。
+3. 打开用户站点仓库 weearc/weearc.github.io 的 Settings → Pages，确认 Custom domain 为 repo.weearc.top，然后等待 GitHub 完成证书检查。DNS 变更传播可能需要最多 24 小时。
+4. 如果 DNS 正确但 GitHub 一直显示“Certificate not yet created”，可以在同一个用户站点 Pages 设置中移除并重新添加自定义域名，以重新触发证书签发。等 Enforce HTTPS 可用后再启用。
+
+可以在终端执行以下命令检查：
+
+~~~sh
+dig +noall +answer CNAME repo.weearc.top
+dig +noall +answer CAA repo.weearc.top
+dig +noall +answer CAA weearc.top
+curl -I -L https://repo.weearc.top/gentoo-overlay-tools/guide.html
+~~~
+
+项目仓库继承用户站点域名，不应再单独申请同一个域名。
 
 ## 安全边界与限制
 

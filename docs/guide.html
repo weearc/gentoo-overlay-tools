@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#0b1020">
+<meta name="description" content="Complete bilingual usage guide for Gentoo Overlay Tools."><title>GTO Usage Guide</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1020;--muted:#aab7ce;--text:#edf2ff;--lime:#b8f36b;--cyan:#72d8e8;--line:#26334c;--code:#080d18}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 78% -12%,#20385a 0,transparent 38%),var(--bg);color:var(--text);font:15px/1.75 system-ui,-apple-system,"Segoe UI",sans-serif}
+a{color:var(--cyan);text-decoration:none}a:hover{text-decoration:underline}.wrap{max-width:1180px;margin:auto;padding:0 26px}
+header{height:72px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #ffffff15}.brand{font-weight:850;letter-spacing:-.04em;color:var(--text)}.brand span{color:var(--lime)}
+.right{display:flex;align-items:center;gap:18px}.right nav{display:flex;gap:18px;color:var(--muted);font-size:14px}
+.lang{display:flex;gap:4px;padding:4px;border:1px solid var(--line);border-radius:9px}.lang button{border:0;background:transparent;color:var(--muted);padding:6px 9px;border-radius:6px;cursor:pointer;font-weight:700}.lang button.active{background:var(--lime);color:#101827}
+.hero{padding:56px 0 36px;border-bottom:1px solid #ffffff15}.eyebrow{font:12px ui-monospace,monospace;color:var(--lime);letter-spacing:.14em;text-transform:uppercase}.hero h1{font-size:clamp(34px,5vw,54px);line-height:1.1;letter-spacing:-.055em;margin:12px 0}.hero p{color:var(--muted);max-width:800px}
+.layout{display:grid;grid-template-columns:235px minmax(0,1fr);gap:44px;padding:38px 0 90px}aside{position:sticky;top:20px;align-self:start;border:1px solid var(--line);border-radius:12px;padding:18px;background:#111a2e99}
+aside strong{display:block;margin-bottom:10px}aside a{display:block;color:var(--muted);font-size:13px;padding:5px 0}
+main{min-width:0}section{padding:0 0 42px;margin:0 0 42px;border-bottom:1px solid #ffffff15;scroll-margin-top:24px}
+h2{font-size:27px;letter-spacing:-.035em;margin:0 0 10px}h3{font-size:18px;margin:24px 0 8px;color:#dce7fb}p,li{color:#c0cce0}ul,ol{padding-left:22px}li{margin:5px 0}
+pre{overflow:auto;padding:17px 19px;border:1px solid #293751;border-radius:10px;background:var(--code);color:#cfe0f7;font:13px/1.65 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre}
+code{font:.92em ui-monospace,SFMono-Regular,Consolas,monospace;color:var(--cyan);background:#ffffff0b;padding:2px 5px;border-radius:4px}pre code{background:transparent;padding:0;color:inherit}
+.note{border-left:3px solid var(--lime);padding:12px 16px;background:#ffffff08;color:#cbd7e9;margin:18px 0;border-radius:0 8px 8px 0}.warn{border-left-color:#f2bd63}
+footer{padding:28px 0;border-top:1px solid #ffffff15;color:var(--muted);font-size:13px}
+body[data-lang="zh"] .lang-en{display:none}body[data-lang="en"] .lang-zh{display:none}
+@media(max-width:850px){.layout{grid-template-columns:1fr;gap:20px}aside{position:static;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 14px}.right nav{display:none}}
+</style></head>
+<body data-lang="en">
+<header class="wrap"><a class="brand" href="index.html">GENTOO<span>/</span>TOOLS</a><div class="right"><nav><a href="index.html" class="lang-en">Home</a><a href="index.html" class="lang-zh">首页</a><a href="https://github.com/weearc/gentoo-overlay-tools">GitHub</a></nav><div class="lang" aria-label="Language"><button data-lang-button="en" class="active">EN</button><button data-lang-button="zh">中文</button></div></div></header>
+<div class="wrap">
+<div class="hero lang-en"><div class="eyebrow">GTO / User manual</div><h1>From a blank overlay to a reviewed ebuild.</h1><p>This guide walks through every GTO command: installation, guided ebuild authoring, eclasses, USE-conditional dependencies, phase templates, Manifest generation, pkgcheck, overlay checks, update-plan reports, and environment diagnostics. Commands are copyable; outputs are representative examples.</p></div>
+<div class="hero lang-zh"><div class="eyebrow">GTO / 使用手册</div><h1>从空白 Overlay 到完成检查的 Ebuild。</h1><p>这份手册从安装开始，逐项介绍 GTO 的全部功能：交互式 Ebuild 创建、eclass 选择、USE 条件依赖、构建阶段模板、Manifest、pkgcheck、Overlay 检查、Portage 更新报告和环境诊断。每项都附有可复制命令与示例输出。</p></div>
+<div class="layout">
+<aside><strong class="lang-en">On this page</strong><strong class="lang-zh">本页目录</strong>
+<a href="#install"><span class="lang-en">1. Install</span><span class="lang-zh">1. 安装</span></a>
+<a href="#create"><span class="lang-en">2. Ebuild creator</span><span class="lang-zh">2. Ebuild 创建</span></a>
+<a href="#dependencies"><span class="lang-en">3. Dependencies & USE</span><span class="lang-zh">3. 依赖与 USE 条件</span></a>
+<a href="#eclasses"><span class="lang-en">4. Eclasses & phases</span><span class="lang-zh">4. Eclass 与构建阶段</span></a>
+<a href="#manifest"><span class="lang-en">5. Manifest</span><span class="lang-zh">5. Manifest</span></a>
+<a href="#pkgcheck"><span class="lang-en">6. pkgcheck</span><span class="lang-zh">6. pkgcheck</span></a>
+<a href="#overlay"><span class="lang-en">7. Overlay checks</span><span class="lang-zh">7. Overlay 检查</span></a>
+<a href="#plan"><span class="lang-en">8. Update reports</span><span class="lang-zh">8. 更新报告</span></a>
+<a href="#doctor"><span class="lang-en">9. Doctor</span><span class="lang-zh">9. 环境诊断</span></a>
+<a href="#language"><span class="lang-en">10. Language</span><span class="lang-zh">10. 语言</span></a>
+<a href="#pages"><span class="lang-en">11. Pages / HTTPS</span><span class="lang-zh">11. Pages / HTTPS</span></a>
+<a href="#safety"><span class="lang-en">Safety & limitations</span><span class="lang-zh">安全边界与限制</span></a></aside>
+<main>
+<section id="install">
+<div class="lang-en"><h2>1. Install and launch</h2><p>GTO requires Python 3.11+ and has no third-party Python runtime dependencies. A virtual environment avoids modifying Gentoo's system Python environment.</p><pre><code>git clone https://github.com/weearc/gentoo-overlay-tools.git
+cd gentoo-overlay-tools
+python -m venv .venv
+. .venv/bin/activate
+python -m pip install .
+gto --help</code></pre><p>Start the guided menu with <code>gto</code>. To force Chinese, use <code>gto --lang zh interactive</code>. The language option belongs before the subcommand.</p><pre><code>gto
+gto --lang zh interactive
+gto --version</code></pre></div>
+<div class="lang-zh"><h2>1. 安装与启动</h2><p>GTO 需要 Python 3.11 或更新版本，没有第三方 Python 运行时依赖。建议使用虚拟环境，避免修改 Gentoo 的系统 Python 环境。</p><pre><code>git clone https://github.com/weearc/gentoo-overlay-tools.git
+cd gentoo-overlay-tools
+python -m venv .venv
+. .venv/bin/activate
+python -m pip install .
+gto --help</code></pre><p>直接执行 <code>gto</code> 启动交互式菜单。强制使用中文时执行 <code>gto --lang zh interactive</code>。语言参数应放在子命令之前。</p><pre><code>gto
+gto --lang zh interactive
+gto --version</code></pre></div>
+</section>
+<section id="create">
+<div class="lang-en"><h2>2. Guided ebuild creator</h2><p>Choose a target overlay and let the wizard collect package metadata. GTO writes to the standard category/package/package-version.ebuild layout and refuses to overwrite an existing file by default.</p><pre><code>gto ebuild create --overlay /var/db/repos/my-overlay</code></pre><p>For non-interactive runs, use the included JSON specification:</p><pre><code>gto ebuild create \
+  --overlay /var/db/repos/my-overlay \
+  --spec examples/ebuild-spec.json \
+  --dry-run</code></pre><p>Preview output starts with a notice and then prints the ebuild. Remove <code>--dry-run</code> to write the file. Use <code>--force</code> only when replacing an existing ebuild is intentional.</p><pre><code>Dry run: no files were written. Generated ebuild follows:
+# Generated by Gentoo Overlay Tools (GTO).
+EAPI=8
+inherit cmake toolchain-funcs flag-o-matic
+DESCRIPTION="Example package scaffold"
+...</code></pre><p>Distfile mode requires the exact <code>SRC_URI</code> you provide; live Git mode uses <code>git-r3</code> and requires version <code>9999</code>. GTO never invents upstream URLs or license identifiers.</p></div>
+<div class="lang-zh"><h2>2. 交互式 Ebuild 创建器</h2><p>选择目标 Overlay，向导会收集软件包元数据。GTO 按标准 category/package/package-version.ebuild 结构写入文件，默认拒绝覆盖已有文件。</p><pre><code>gto ebuild create --overlay /var/db/repos/my-overlay</code></pre><p>脚本化生成可以使用仓库附带的 JSON 规格：</p><pre><code>gto ebuild create \
+  --overlay /var/db/repos/my-overlay \
+  --spec examples/ebuild-spec.json \
+  --dry-run</code></pre><p>预览模式会先输出提示，然后打印 Ebuild 内容。去掉 <code>--dry-run</code> 才会写入文件。只有确实要替换已有 Ebuild 时才使用 <code>--force</code>。</p><pre><code>试运行：没有写入任何文件。生成的 Ebuild 如下：
+# Generated by Gentoo Overlay Tools (GTO).
+EAPI=8
+inherit cmake toolchain-funcs flag-o-matic
+DESCRIPTION="Example package scaffold"
+...</code></pre><p>distfile 模式要求你提供准确的 <code>SRC_URI</code>；Live Git 模式使用 <code>git-r3</code>，版本必须为 <code>9999</code>。GTO 不会猜测上游地址或许可证标识符。</p></div>
+</section>
+<section id="dependencies">
+<div class="lang-en"><h2>3. USE flags and conditional dependencies</h2><p>IUSE is entered one flag at a time. Choose enabled by default (<code>+gui</code>), disabled by default (<code>-wayland</code>), or no default prefix (<code>alsa</code>). Add dependencies to BDEPEND, DEPEND, RDEPEND, or PDEPEND.</p><p>For each atom, choose Always, USE enabled, or USE disabled. Example:</p><pre><code>RDEPEND="
+    gui? (
+        dev-libs/libfoo
+        x11-libs/libX11
+    )
+    !gui? (
+        dev-libs/headless-backend
+    )
+"</code></pre><p>Dependencies sharing the same condition are grouped. For complex expressions such as nested groups or blockers, JSON can provide a raw string for that dependency scope. GTO validates basic input boundaries but does not prove an atom is valid in the selected EAPI.</p></div>
+<div class="lang-zh"><h2>3. USE 标记与条件依赖</h2><p>IUSE 按标记逐个添加。每个标记可以选择默认启用（<code>+gui</code>）、默认关闭（<code>-wayland</code>）或不指定默认前缀（<code>alsa</code>）。然后分别向 BDEPEND、DEPEND、RDEPEND、PDEPEND 添加依赖。</p><p>每添加一个依赖 atom，都可以选择“始终生效”“USE 启用时生效”或“USE 关闭时生效”。例如：</p><pre><code>RDEPEND="
+    gui? (
+        dev-libs/libfoo
+        x11-libs/libX11
+    )
+    !gui? (
+        dev-libs/headless-backend
+    )
+"</code></pre><p>相同条件的依赖会合并到同一个条件块中。对于嵌套分组、blocker 等复杂表达式，可以在 JSON 规格中将对应依赖作用域写成原始字符串。GTO 会检查基础输入边界，但不会替代 Portage 对特定 EAPI 依赖语法的校验。</p></div>
+</section>
+<section id="eclasses">
+<div class="lang-en"><h2>4. Eclasses and build-phase templates</h2><p>Build-system eclasses are automatic: CMake adds <code>cmake</code>, Meson adds <code>meson</code>, and live Git adds <code>git-r3</code>. The optional catalogue includes <code>toolchain-funcs</code>, <code>flag-o-matic</code>, <code>multilib</code>, <code>systemd</code>, <code>bash-completion-r1</code>, <code>desktop</code>, <code>xdg</code>, <code>python-r1</code>, and others. Custom names are accepted.</p><div class="note warn">Selecting an eclass only adds it to <code>inherit</code>. It does not add required variables such as PYTHON_COMPAT, dependency atoms, or eclass-specific phase calls. Read the eclass documentation first.</div><p>Optional stubs are available for <code>src_prepare</code>, <code>src_configure</code>, <code>src_compile</code>, and <code>src_install</code>. CMake and Meson templates delegate to their eclass helpers; manual templates contain TODO comments.</p><pre><code>src_prepare() {
+    default
+    # TODO: Add package-specific patches or preparation steps.
+}
+
+src_configure() {
+    # TODO: Set package-specific build arguments before configuring.
+    cmake_src_configure
+}</code></pre><p>If no phase template is selected, inherited eclass defaults remain in control.</p></div>
+<div class="lang-zh"><h2>4. Eclass 与构建阶段模板</h2><p>构建系统对应的 eclass 会自动继承：CMake 添加 <code>cmake</code>，Meson 添加 <code>meson</code>，Live Git 添加 <code>git-r3</code>。额外列表包含 <code>toolchain-funcs</code>、<code>flag-o-matic</code>、<code>multilib</code>、<code>systemd</code>、<code>bash-completion-r1</code>、<code>desktop</code>、<code>xdg</code>、<code>python-r1</code> 等，也允许输入自定义名称。</p><div class="note warn">选择 eclass 只会将其加入 <code>inherit</code>，不会自动补充 PYTHON_COMPAT 等必要变量、依赖 atom 或 eclass 专属阶段调用。使用前务必查阅对应 eclass 文档。</div><p>可选构建阶段模板包括 <code>src_prepare</code>、<code>src_configure</code>、<code>src_compile</code> 和 <code>src_install</code>。CMake/Meson 模板会调用对应 eclass 的阶段函数；手动模板会留下 TODO 注释。</p><pre><code>src_prepare() {
+    default
+    # TODO: Add package-specific patches or preparation steps.
+}
+
+src_configure() {
+    # TODO: Set package-specific build arguments before configuring.
+    cmake_src_configure
+}</code></pre><p>如果不选择阶段模板，就继续由继承的 eclass 默认阶段处理。</p></div>
+</section>
+<section id="manifest">
+<div class="lang-en"><h2>5. Generate a Manifest</h2><p>Manifest generation is separate and explicit. It invokes Portage's <code>ebuild FILE manifest</code> command:</p><pre><code>gto ebuild manifest \
+  /var/db/repos/my-overlay/app-misc/example/example-1.0.0.ebuild</code></pre><p>Use <code>--dry-run</code> to print the command without running it. Portage may fetch distfiles to calculate digests. The package Manifest is updated; this is not run during scaffold creation.</p><pre><code>Running Manifest generation for /var/db/repos/my-overlay/...
+Manifest command completed successfully.</code></pre></div>
+<div class="lang-zh"><h2>5. 生成 Manifest</h2><p>Manifest 生成是单独的显式操作，会调用 Portage 的 <code>ebuild FILE manifest</code>：</p><pre><code>gto ebuild manifest \
+  /var/db/repos/my-overlay/app-misc/example/example-1.0.0.ebuild</code></pre><p>使用 <code>--dry-run</code> 只打印命令，不实际执行。Portage 可能需要下载 distfile 才能计算摘要。该命令会更新软件包目录中的 Manifest，不会在创建模板时自动运行。</p><pre><code>正在为 /var/db/repos/my-overlay/... 生成 Manifest
+Manifest 命令执行成功。</code></pre></div>
+</section>
+<section id="pkgcheck">
+<div class="lang-en"><h2>6. Run pkgcheck</h2><p>First register the overlay in Portage (for example through <code>/etc/portage/repos.conf</code>). Pass the configured repository name, not its filesystem path:</p><pre><code>gto qa --repo my-overlay
+gto qa --repo my-overlay --target app-misc/example
+gto qa --repo my-overlay --target app-misc/example --dry-run</code></pre><p>GTO executes <code>pkgcheck scan --repo my-overlay [TARGET ...]</code>, streams the output, and returns pkgcheck's exit status. Multiple <code>--target</code> options are accepted. Findings vary by repository and pkgcheck version; GTO does not rewrite ebuilds to fix them.</p></div>
+<div class="lang-zh"><h2>6. 运行 pkgcheck</h2><p>先在 Portage 中注册 Overlay（例如配置 <code>/etc/portage/repos.conf</code>），然后传入配置的仓库名称，而不是文件系统路径：</p><pre><code>gto qa --repo my-overlay
+gto qa --repo my-overlay --target app-misc/example
+gto qa --repo my-overlay --target app-misc/example --dry-run</code></pre><p>GTO 会执行 <code>pkgcheck scan --repo my-overlay [TARGET ...]</code>，直接输出检查结果并返回 pkgcheck 的退出状态。可以重复使用 <code>--target</code> 指定多个软件包。具体结果取决于仓库和 pkgcheck 版本；GTO 不会擅自修改 Ebuild 来修复问题。</p></div>
+</section>
+<section id="overlay">
+<div class="lang-en"><h2>7. Overlay structure checks</h2><pre><code>gto overlay check /var/db/repos/my-overlay
+gto overlay check /var/db/repos/my-overlay --format json</code></pre><p>The checker looks for repository layout configuration, <code>profiles/repo_name</code>, valid root-level <code>metadata.xml</code>, expected ebuild directory depth, EAPI declarations, and package Manifests.</p><pre><code>No findings. The overlay structure looks clean.</code></pre><p>This is a quick structural pass only. Use pkgcheck and an actual build for deeper validation.</p></div>
+<div class="lang-zh"><h2>7. Overlay 结构检查</h2><pre><code>gto overlay check /var/db/repos/my-overlay
+gto overlay check /var/db/repos/my-overlay --format json</code></pre><p>检查内容包括仓库布局配置、<code>profiles/repo_name</code>、根目录 <code>metadata.xml</code> 格式、Ebuild 目录深度、EAPI 声明和软件包 Manifest。</p><pre><code>没有发现问题，Overlay 结构看起来正常。</code></pre><p>这只是快速结构检查。更深入的验证仍应使用 pkgcheck 和实际构建。</p></div>
+</section>
+<section id="plan">
+<div class="lang-en"><h2>8. Portage update-plan reports</h2><p>Capture a pretend run, then parse the saved output. GTO never starts an emerge operation itself.</p><pre><code>emerge --pretend --verbose --tree --with-bdeps=y @world > emerge-plan.txt
+gto plan emerge-plan.txt
+gto plan emerge-plan.txt --format markdown --output update-report.md
+gto plan emerge-plan.txt --format json --output update-report.json
+emerge --pretend --verbose @world | gto plan -</code></pre><p>Example summary:</p><pre><code>Packages: 12 (new 2, upgrades 8, rebuilds 2)
+Binary/source actions: 5/7
+Parsed download size: 38.4 MiB</code></pre><p>The parser is heuristic because Portage output is human-oriented and may change. Always compare the report with the original pretend output.</p></div>
+<div class="lang-zh"><h2>8. Portage 更新计划报告</h2><p>先保存一次 pretend 输出，再交给 GTO 解析。GTO 本身不会启动 emerge 更新。</p><pre><code>emerge --pretend --verbose --tree --with-bdeps=y @world > emerge-plan.txt
+gto plan emerge-plan.txt
+gto plan emerge-plan.txt --format markdown --output update-report.md
+gto plan emerge-plan.txt --format json --output update-report.json
+emerge --pretend --verbose @world | gto plan -</code></pre><p>报告示例：</p><pre><code>软件包: 12 (新增 2, 升级 8, 重编译 2)
+二进制/源码构建: 5/7
+解析到的下载大小: 38.4 MiB</code></pre><p>Portage 输出面向人类且可能随版本变化，因此解析器采用启发式规则。请始终对照原始 pretend 输出核验。</p></div>
+</section>
+<section id="doctor">
+<div class="lang-en"><h2>9. Environment diagnostics</h2><pre><code>gto doctor
+gto doctor --format json</code></pre><p>The command checks tools such as <code>emerge</code>, <code>ebuild</code>, <code>pkgcheck</code>, <code>pkgdev</code>, <code>git</code>, and <code>snapper</code>, plus common Portage paths. It reports presence only and does not print configuration contents.</p><pre><code>Root: /
+Tools:
+  found /usr/bin/emerge       emerge
+  found /usr/bin/ebuild       ebuild
+  found /usr/bin/pkgcheck     pkgcheck
+  missing                     pkgdev</code></pre></div>
+<div class="lang-zh"><h2>9. 系统环境诊断</h2><pre><code>gto doctor
+gto doctor --format json</code></pre><p>检查 <code>emerge</code>、<code>ebuild</code>、<code>pkgcheck</code>、<code>pkgdev</code>、<code>git</code>、<code>snapper</code> 等工具是否存在，以及常见 Portage 路径是否存在。只报告存在性，不读取配置文件内容。</p><pre><code>Root: /
+Tools:
+  found /usr/bin/emerge       emerge
+  found /usr/bin/ebuild       ebuild
+  found /usr/bin/pkgcheck     pkgcheck
+  missing                     pkgdev</code></pre></div>
+</section>
+<section id="language">
+<div class="lang-en"><h2>10. Language selection</h2><p>GTO detects the system locale by default. Override it per command:</p><pre><code>gto --lang en doctor
+gto --lang zh doctor
+export GTO_LANG=zh</code></pre><p>The website language switch remembers your selection in browser storage.</p></div>
+<div class="lang-zh"><h2>10. 语言设置</h2><p>GTO 默认检测系统 locale，也可以在命令中覆盖：</p><pre><code>gto --lang en doctor
+gto --lang zh doctor
+export GTO_LANG=zh</code></pre><p>网站语言切换会在浏览器中记住你的选择。</p></div>
+</section>
+<section id="pages">
+<div class="lang-en"><h2>11. GitHub Pages and HTTPS</h2><p>The custom domain <code>repo.weearc.top</code> belongs to the user-site repository <code>weearc/weearc.github.io</code>. GitHub Pages automatically applies a user site's custom domain to public project sites owned by the same account. This project's URL is:</p><pre><code>https://repo.weearc.top/gentoo-overlay-tools/</code></pre><p>Keep the CNAME file in <code>weearc/weearc.github.io</code> and the DNS CNAME record <code>repo → weearc.github.io</code>. Do not assign the same domain separately to this project repository. Because this project deploys with a custom GitHub Actions workflow, a <code>docs/CNAME</code> file is not needed.</p><p>To enable HTTPS, open <strong>Settings → Pages</strong> in <code>weearc/weearc.github.io</code>, confirm the custom domain, wait for GitHub's certificate check, and enable <strong>Enforce HTTPS</strong>. The project repository inherits the user-site domain.</p><p>Official references: <a href="https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/about-custom-domains-and-github-pages">custom domains across repositories</a> · <a href="https://docs.github.com/en/pages/getting-started-with-github-pages/securing-your-github-pages-site-with-https">HTTPS and certificate troubleshooting</a>.</p></div>
+<div class="lang-zh"><h2>11. GitHub Pages 与 HTTPS</h2><p>自定义域名 <code>repo.weearc.top</code> 属于用户站点仓库 <code>weearc/weearc.github.io</code>。GitHub Pages 会自动把用户站点的自定义域名应用到同一账户下的公开项目站点，因此本项目地址为：</p><pre><code>https://repo.weearc.top/gentoo-overlay-tools/</code></pre><p>请保留 <code>weearc/weearc.github.io</code> 中的 CNAME 文件，并让 DNS CNAME 记录保持 <code>repo → weearc.github.io</code>。不要在项目仓库中再次单独绑定同一个域名。本项目通过 GitHub Actions 发布，因此不需要 <code>docs/CNAME</code> 文件。</p><p>启用 HTTPS 时，打开 <code>weearc/weearc.github.io</code> 的 <strong>Settings → Pages</strong>，确认自定义域名正确，等待 GitHub 完成证书检查，然后启用 <strong>Enforce HTTPS</strong>。项目仓库会继承用户站点的域名。</p><p>官方文档：<a href="https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/about-custom-domains-and-github-pages">跨仓库使用自定义域名</a> · <a href="https://docs.github.com/en/pages/getting-started-with-github-pages/securing-your-github-pages-site-with-https">HTTPS 与证书排障</a>。</p></div>
+</section>
+<section id="safety">
+<div class="lang-en"><h2>Safety and limitations</h2><ul><li>Ebuild creation writes only when explicitly invoked; <code>--dry-run</code> writes nothing.</li><li>Existing ebuilds are protected unless <code>--force</code> is passed.</li><li>Manifest generation and pkgcheck are separate explicit commands.</li><li>GTO does not run emerge, install/remove packages, edit Portage configuration, or change USE/keyword policy.</li><li>Eclass inheritance does not automatically provide eclass-specific variables or dependencies.</li><li>The plan parser and overlay checker are best-effort helpers. Review generated ebuilds and validate with Gentoo tools.</li></ul></div>
+<div class="lang-zh"><h2>安全边界与限制</h2><ul><li>只有明确执行创建命令时才会写入 Ebuild；<code>--dry-run</code> 不写文件。</li><li>默认保护已有 Ebuild，除非显式传入 <code>--force</code>。</li><li>Manifest 生成和 pkgcheck 是独立的显式命令。</li><li>GTO 不会运行 emerge、安装/卸载软件包、修改 Portage 配置或改变 USE/KEYWORDS 策略。</li><li>继承 eclass 不会自动补齐其专属变量或依赖。</li><li>更新计划解析器和 Overlay 检查器只是辅助工具。请人工审查生成的 Ebuild，并使用 Gentoo 工具验证。</li></ul></div>
+</section>
+</main></div>
+<footer><span class="lang-en">Gentoo Overlay Tools · MIT License · <a href="https://github.com/weearc/gentoo-overlay-tools">Source code</a></span><span class="lang-zh">Gentoo Overlay Tools · MIT 许可证 · <a href="https://github.com/weearc/gentoo-overlay-tools">源代码</a></span></footer>
+</div>
+<script>
+(function(){
+ function setLanguage(lang){
+  var selected=lang==="zh"?"zh":"en";
+  document.body.setAttribute("data-lang",selected);
+  document.documentElement.lang=selected==="zh"?"zh-CN":"en";
+  document.title=selected==="zh"?"GTO 使用手册":"GTO Usage Guide";
+  document.querySelectorAll("[data-lang-button]").forEach(function(button){
+   button.classList.toggle("active",button.getAttribute("data-lang-button")===selected);
+  });
+  try{localStorage.setItem("gto-lang",selected);}catch(error){}
+ }
+ document.querySelectorAll("[data-lang-button]").forEach(function(button){
+  button.addEventListener("click",function(){setLanguage(button.getAttribute("data-lang-button"));});
+ });
+ var initial="en";
+ try{initial=localStorage.getItem("gto-lang")||(navigator.language&&navigator.language.toLowerCase().indexOf("zh")===0?"zh":"en");}
+ catch(error){initial=navigator.language&&navigator.language.toLowerCase().indexOf("zh")===0?"zh":"en";}
+ setLanguage(initial);
+})();
+</script>
+</body></html>

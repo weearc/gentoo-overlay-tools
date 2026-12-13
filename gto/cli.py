@@ -4,7 +4,10 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
+import shlex
+import subprocess
 import sys
+import shutil
 
 from . import __version__
 from .doctor import inspect_environment
@@ -12,6 +15,16 @@ from .ebuild import create_ebuild
 from .i18n import detect_language, t
 from .overlay import check_overlay, findings_as_dict
 from .plan import load_plan, parse_plan, render_markdown
+from .qa import manifest_argv, pkgcheck_argv
+
+
+ECLASS_CHOICES = (
+    "toolchain-funcs", "flag-o-matic", "multilib", "systemd",
+    "bash-completion-r1", "desktop", "xdg", "python-r1",
+    "python-single-r1", "udev", "linux-info", "pam",
+    "optfeature", "unpacker", "tmpfiles",
+)
+PHASE_CHOICES = ("src_prepare", "src_configure", "src_compile", "src_install")
 
 
 def _emit(data, fmt: str, output: str | None = None, lang: str = "en") -> None:
@@ -61,6 +74,15 @@ def build_parser(lang: str | None = None) -> argparse.ArgumentParser:
     create.add_argument("--output", help=t("output_help", selected_lang))
     create.add_argument("--dry-run", action="store_true", help=t("dry_run_help", selected_lang))
     create.add_argument("--force", action="store_true", help=t("force_help", selected_lang))
+
+    manifest = ebuild_sub.add_parser("manifest", help=t("manifest_help", selected_lang))
+    manifest.add_argument("path", help=t("manifest_path_help", selected_lang))
+    manifest.add_argument("--dry-run", action="store_true", help=t("dry_run_help", selected_lang))
+
+    qa = sub.add_parser("qa", help=t("qa_help", selected_lang))
+    qa.add_argument("--repo", required=True, help=t("qa_repo_help", selected_lang))
+    qa.add_argument("--target", action="append", default=[], help=t("qa_target_help", selected_lang))
+    qa.add_argument("--dry-run", action="store_true", help=t("dry_run_help", selected_lang))
 
     sub.add_parser("interactive", help=t("interactive_help", selected_lang))
     return parser
@@ -146,6 +168,25 @@ def _choose(key: str, options: list[tuple[str, str]], lang: str) -> str:
         print(t("invalid_choice", lang))
 
 
+def _collect_numbered_choices(title_key: str, choices: tuple[str, ...], lang: str) -> list[str]:
+    print(f"\n{t(title_key, lang)}")
+    for index, value in enumerate(choices, 1):
+        print(f"  {index}. {value}")
+    while True:
+        raw = _ask("selection_numbers", lang)
+        if not raw:
+            return []
+        try:
+            indexes = [int(part.strip()) for part in raw.split(",")]
+        except ValueError:
+            print(t("invalid_choice", lang))
+            continue
+        if any(index < 1 or index > len(choices) for index in indexes):
+            print(t("invalid_choice", lang))
+            continue
+        return list(dict.fromkeys(choices[index - 1] for index in indexes))
+
+
 def _collect_iuse(lang: str) -> str:
     print(f"\n{t('iuse_intro', lang)}")
     flags: list[str] = []
@@ -165,9 +206,41 @@ def _collect_iuse(lang: str) -> str:
     return result
 
 
+def _collect_eclasses(lang: str) -> list[str]:
+    selected = _collect_numbered_choices("eclass_catalog", ECLASS_CHOICES, lang)
+    custom = _ask("prompt_custom_eclasses", lang)
+    if custom:
+        selected.extend(part.strip() for part in custom.split(",") if part.strip())
+    return list(dict.fromkeys(selected))
+
+
+def _collect_phases(lang: str) -> list[str]:
+    return _collect_numbered_choices("phase_catalog", PHASE_CHOICES, lang)
+
+
+def _collect_dependencies(scope: str, lang: str) -> list[dict | str]:
+    print(f"\n{t('dependency_scope_intro', lang, scope=scope)}")
+    entries: list[dict | str] = []
+    while True:
+        atom = _ask("dependency_atom", lang)
+        if not atom:
+            break
+        condition = _choose("dependency_condition", [
+            ("always", "dependency_always"),
+            ("enabled", "dependency_use_enabled"),
+            ("disabled", "dependency_use_disabled"),
+        ], lang)
+        if condition == "always":
+            entries.append(atom)
+        else:
+            flag = _ask("dependency_use_flag", lang, required=True)
+            entries.append({"atom": atom, "use": flag, "when": condition})
+    return entries
+
+
 def _collect_spec(lang: str) -> dict:
     print(f"\n{t('wizard_start', lang)}")
-    spec: dict[str, str] = {}
+    spec: dict = {}
     spec["category"] = _ask("prompt_category", lang, required=True)
     spec["package"] = _ask("prompt_package", lang, required=True)
     spec["source"] = _choose("prompt_source", [
@@ -196,9 +269,12 @@ def _collect_spec(lang: str) -> dict:
     spec["slot"] = _ask("prompt_slot", lang, default="0")
     spec["iuse"] = _collect_iuse(lang)
     spec["required_use"] = _ask("prompt_required_use", lang)
-    spec["bdepend"] = _ask("prompt_bdepend", lang)
-    spec["depend"] = _ask("prompt_depend", lang)
-    spec["rdepend"] = _ask("prompt_rdepend", lang, default=chr(36) + "{DEPEND}")
+    spec["eclasses"] = _collect_eclasses(lang)
+    spec["phases"] = _collect_phases(lang)
+    spec["dependencies"] = {
+        scope: _collect_dependencies(scope, lang)
+        for scope in ("BDEPEND", "DEPEND", "RDEPEND", "PDEPEND")
+    }
     return spec
 
 
@@ -230,6 +306,7 @@ def _run_ebuild_create(args: argparse.Namespace, lang: str) -> int:
         else:
             print(t("created", lang, path=target))
             print(t("next_manifest", lang, path=target))
+            print(t("next_qa", lang))
         return 0
     except FileExistsError as exc:
         print(t("target_exists", lang, path=exc.filename or exc), file=sys.stderr)
@@ -242,28 +319,71 @@ def _run_ebuild_create(args: argparse.Namespace, lang: str) -> int:
         return 130
 
 
+def _run_manifest(path: str, dry_run: bool, lang: str) -> int:
+    try:
+        executable = shutil.which("ebuild")
+        command = manifest_argv(path, executable=executable or ("ebuild" if dry_run else None))
+        if dry_run:
+            print(t("manifest_dry_run", lang, command=shlex.join(command)))
+            return 0
+        print(t("manifest_running", lang, path=path))
+        result = subprocess.run(command, check=False)
+        if result.returncode == 0:
+            print(t("manifest_success", lang))
+        else:
+            print(t("manifest_exit", lang, code=result.returncode))
+        return result.returncode
+    except (ValueError, OSError) as exc:
+        print(t("command_error", lang, reason=exc), file=sys.stderr)
+        return 2
+
+
+def _run_pkgcheck(repo: str, targets: list[str], dry_run: bool, lang: str) -> int:
+    try:
+        executable = shutil.which("pkgcheck")
+        command = pkgcheck_argv(repo, targets, executable=executable or ("pkgcheck" if dry_run else None))
+        if dry_run:
+            print(t("qa_dry_run", lang, command=shlex.join(command)))
+            return 0
+        print(t("qa_running", lang, repo=repo))
+        result = subprocess.run(command, check=False)
+        print(t("qa_exit", lang, code=result.returncode))
+        return result.returncode
+    except (ValueError, OSError) as exc:
+        print(t("command_error", lang, reason=exc), file=sys.stderr)
+        return 2
+
+
 def _interactive_menu(lang: str) -> int:
     while True:
         print(f"\n=== {t('menu_title', lang)} ===")
         print(f"  1. {t('menu_create', lang)}")
-        print(f"  2. {t('menu_overlay', lang)}")
-        print(f"  3. {t('menu_doctor', lang)}")
-        print(f"  4. {t('menu_plan', lang)}")
+        print(f"  2. {t('menu_manifest', lang)}")
+        print(f"  3. {t('menu_qa', lang)}")
+        print(f"  4. {t('menu_overlay', lang)}")
+        print(f"  5. {t('menu_doctor', lang)}")
+        print(f"  6. {t('menu_plan', lang)}")
         print(f"  0. {t('menu_exit', lang)}")
         choice = input(f"\n{t('menu_choose', lang)}: ").strip()
         if choice == "1":
             overlay_path = _ask("menu_overlay_path", lang, default=".")
-            args = argparse.Namespace(
-                spec=None, overlay=overlay_path, output=None, dry_run=False, force=False
-            )
+            args = argparse.Namespace(spec=None, overlay=overlay_path, output=None, dry_run=False, force=False)
             _run_ebuild_create(args, lang)
         elif choice == "2":
+            path = _ask("manifest_path_help", lang, required=True)
+            _run_manifest(path, False, lang)
+        elif choice == "3":
+            repo = _ask("qa_repo_help", lang, required=True)
+            raw_targets = _ask("prompt_targets", lang)
+            targets = [part.strip() for part in raw_targets.split(",") if part.strip()]
+            _run_pkgcheck(repo, targets, False, lang)
+        elif choice == "4":
             path = _ask("menu_overlay_path", lang, default=".")
             _print_overlay(path, "text", lang)
-        elif choice == "3":
+        elif choice == "5":
             root = _ask("root_help", lang, default="/")
             _print_doctor(root, "text", lang)
-        elif choice == "4":
+        elif choice == "6":
             path = _ask("menu_plan_path", lang, required=True)
             try:
                 _print_plan(path, "text", None, lang)
@@ -308,6 +428,10 @@ def main(argv: list[str] | None = None) -> int:
         return _print_doctor(args.root, args.format, lang)
     if args.command == "ebuild" and args.ebuild_command == "create":
         return _run_ebuild_create(args, lang)
+    if args.command == "ebuild" and args.ebuild_command == "manifest":
+        return _run_manifest(args.path, args.dry_run, lang)
+    if args.command == "qa":
+        return _run_pkgcheck(args.repo, args.target, args.dry_run, lang)
     return 2
 
 

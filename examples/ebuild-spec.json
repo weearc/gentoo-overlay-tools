@@ -13,7 +13,21 @@
   "keywords": "~amd64",
   "iuse": "+gui wayland",
   "required_use": "gui? ( wayland )",
-  "bdepend": "dev-build/cmake",
-  "depend": "",
-  "rdepend": ""
+  "eclasses": ["toolchain-funcs", "flag-o-matic"],
+  "phases": ["src_prepare", "src_configure", "src_install"],
+  "dependencies": {
+    "BDEPEND": [
+      "dev-build/cmake",
+      "dev-build/ninja"
+    ],
+    "DEPEND": [
+      {"atom": "dev-libs/libfoo", "use": "gui", "when": "enabled"}
+    ],
+    "RDEPEND": [
+      {"atom": "dev-libs/libfoo", "use": "gui", "when": "enabled"},
+      {"atom": "x11-libs/libX11", "use": "gui", "when": "enabled"},
+      {"atom": "dev-libs/headless-backend", "use": "gui", "when": "disabled"}
+    ],
+    "PDEPEND": []
+  }
 }

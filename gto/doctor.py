@@ -5,7 +5,7 @@ from pathlib import Path
 import shutil
 
 
-TOOLS = ("emerge", "emaint", "pkgcheck", "repoman", "git", "snapper", "btrfs", "eselect")
+TOOLS = ("emerge", "ebuild", "emaint", "pkgcheck", "pkgdev", "repoman", "git", "snapper", "btrfs", "eselect")
 
 
 def inspect_environment(root: str = "/") -> dict:
@@ -14,6 +14,7 @@ def inspect_environment(root: str = "/") -> dict:
         "etc/portage/make.conf",
         "etc/portage/package.use",
         "etc/portage/package.accept_keywords",
+        "etc/portage/repos.conf",
         "var/db/repos",
     )
     return {

@@ -2,6 +2,7 @@ import unittest
 
 from gto.i18n import normalize_language, t
 from gto.plan import parse_plan, render_markdown
+from gto.cli import build_parser
 
 
 class I18nTests(unittest.TestCase):
@@ -15,6 +16,14 @@ class I18nTests(unittest.TestCase):
 
     def test_translated_iuse_prompt(self):
         self.assertIn("逐个添加 USE 标记", t("iuse_intro", "zh"))
+
+    def test_new_commands_are_parseable(self):
+        parser = build_parser("zh")
+        manifest = parser.parse_args(["ebuild", "manifest", "/tmp/demo.ebuild"])
+        self.assertEqual(manifest.ebuild_command, "manifest")
+        qa = parser.parse_args(["qa", "--repo", "my-overlay", "--target", "app-misc/demo"])
+        self.assertEqual(qa.repo, "my-overlay")
+        self.assertEqual(qa.target, ["app-misc/demo"])
 
 
 if __name__ == "__main__":

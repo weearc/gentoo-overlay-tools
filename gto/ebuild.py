@@ -2,7 +2,9 @@
 from __future__ import annotations
 
 from pathlib import Path
+from copy import deepcopy
 import re
+from .metadata import render_metadata
 
 
 DOLLAR = chr(36)
@@ -18,12 +20,12 @@ _PHASES = ("src_prepare", "src_configure", "src_compile", "src_install")
 def _single_line(name: str, value: str, required: bool = False) -> None:
     if required and not value.strip():
         raise ValueError(f"{name} is required")
-    if any(char in value for char in ('"', "\n", "\r", "\0")):
+    if any(char in value for char in ('"', "\n", "\r", "\0", "`", "$(", "\\")):
         raise ValueError(f"{name} must be a single line and must not contain double quotes")
 
 
 def _multiline_expression(name: str, value: str) -> str:
-    if '"' in value or "\0" in value:
+    if any(token in value for token in ('"', "\0", "`", "$(", "\\")):
         raise ValueError(f"{name} must not contain double quotes or NUL characters")
     return value.strip()
 
@@ -51,10 +53,10 @@ def _normalize_dependency_entries(scope: str, value):
 
         if not atom:
             raise ValueError(f"{scope} dependency #{index} has an empty atom")
-        if any(char.isspace() for char in atom) or '"' in atom or "\0" in atom:
+        if any(char.isspace() for char in atom) or any(token in atom for token in ('"', "\0", "`", "$(", "\\")):
             raise ValueError(f"{scope} dependency #{index} must be one atom without whitespace or quotes")
         if use is None:
-            if isinstance(item, dict) and "when" in item:
+            if isinstance(item, dict) and "when" in item and when != "enabled":
                 raise ValueError(f"{scope} dependency #{index}: when requires a USE flag")
             when = "enabled"
         else:
@@ -101,8 +103,37 @@ def validate_spec(spec: dict) -> None:
         raise ValueError("SLOT has an invalid format")
     if spec["source"] not in ("distfile", "git"):
         raise ValueError("source must be distfile or git")
-    if spec["build_system"] not in ("manual", "cmake", "meson"):
-        raise ValueError("build_system must be manual, cmake, or meson")
+    if spec["build_system"] not in ("manual", "cmake", "meson", "python"):
+        raise ValueError("build_system must be manual, cmake, meson, or python")
+    if spec["build_system"] == "python":
+        python = spec.get("python", {})
+        if not isinstance(python, dict):
+            raise ValueError("python must be an object")
+        compat = python.get("compat", ["python3_11", "python3_12", "python3_13", "python3_14"])
+        if isinstance(compat, str):
+            compat = compat.split()
+        if not isinstance(compat, list) or not compat or any(
+            not isinstance(item, str) or not re.fullmatch(r"(?:python3_[0-9]+|pypy3(?:_[0-9]+)?)", item)
+            for item in compat
+        ):
+            raise ValueError("python.compat must contain explicit implementation names")
+        backend = python.get("backend", "setuptools")
+        if backend not in ("setuptools", "hatchling", "flit-core", "poetry-core", "pdm-backend", "meson-python", "scikit-build-core", "uv-build"):
+            raise ValueError("unsupported Python PEP 517 backend")
+        single = python.get("single_impl", True)
+        if not isinstance(single, bool):
+            raise ValueError("python.single_impl must be boolean")
+        tests = python.get("tests", "none")
+        if tests not in ("none", "unittest", "pytest"):
+            raise ValueError("python.tests must be none, unittest, or pytest")
+        test_dir = python.get("test_dir", "")
+        if not isinstance(test_dir, str) or (test_dir and (not re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_./-]*", test_dir) or ".." in Path(test_dir).parts)):
+            raise ValueError("python.test_dir must be a relative directory")
+        if test_dir and tests != "unittest":
+            raise ValueError("python.test_dir applies only to unittest")
+        spec["python"] = {"compat": list(dict.fromkeys(compat)), "backend": backend, "single_impl": single, "tests": tests, "test_dir": test_dir}
+    if "metadata" in spec and not isinstance(spec["metadata"], bool):
+        raise ValueError("metadata must be boolean")
 
     if spec["source"] == "distfile":
         _single_line("src_uri", spec["src_uri"], required=True)
@@ -142,6 +173,8 @@ def validate_spec(spec: dict) -> None:
             raise ValueError(f"unsupported phase template: {phase}")
         if phase not in normalized_phases:
             normalized_phases.append(phase)
+    if spec["build_system"] == "python" and normalized_phases:
+        raise ValueError("Python phases are delegated to distutils-r1")
     spec["phases"] = normalized_phases
 
     supplied = spec.get("dependencies")
@@ -171,7 +204,7 @@ def _render_dependency_scope(scope: str, value, default: str | None = None) -> l
     if isinstance(value, str):
         if not value.strip():
             return [f'{scope}=""']
-        body = [f"    {line}" if line else "" for line in value.strip().splitlines()]
+        body = [f"\t{line}" if line else "" for line in value.strip().splitlines()]
         return [f'{scope}="', *body, '"']
 
     unconditional = []
@@ -186,11 +219,11 @@ def _render_dependency_scope(scope: str, value, default: str | None = None) -> l
             conditional.setdefault(expression, []).append(atom)
 
     lines = [f'{scope}="']
-    lines.extend(f"    {atom}" for atom in unconditional)
+    lines.extend(f"\t{atom}" for atom in unconditional)
     for expression, atoms in conditional.items():
-        lines.append(f"    {expression} (")
-        lines.extend(f"        {atom}" for atom in atoms)
-        lines.append("    )")
+        lines.append(f"\t{expression} (")
+        lines.extend(f"\t\t{atom}" for atom in atoms)
+        lines.append("\t)")
     lines.append('"')
     return lines
 
@@ -210,20 +243,21 @@ def _render_phase(phase: str, build_system: str) -> list[str]:
     }
     lines = [f"{phase}() {{"]
     if phase == "src_prepare":
-        lines += ["    default", "    # TODO: Add package-specific patches or preparation steps."]
+        lines += ["\tdefault", "\t# TODO: Add package-specific patches or preparation steps."]
     elif phase in delegates.get(build_system, {}):
         if phase == "src_configure":
-            lines.append("    # TODO: Set package-specific build arguments before configuring.")
-        lines.append(f"    {delegates[build_system][phase]}")
+            lines.append("\t# TODO: Set package-specific build arguments before configuring.")
+        lines.append(f"\t{delegates[build_system][phase]}")
         if phase != "src_configure":
-            lines.append("    # TODO: Add package-specific handling if needed.")
+            lines.append("\t# TODO: Add package-specific handling if needed.")
     else:
-        lines.append("    # TODO: Implement this phase for the upstream build system.")
+        lines += ["\t# TODO: Implement this phase for the upstream build system.", "\t:"]
     lines.append("}")
     return lines
 
 
 def render_ebuild(spec: dict) -> str:
+    spec = deepcopy(spec)
     validate_spec(spec)
     source = spec["source"]
     build_system = spec["build_system"]
@@ -232,6 +266,8 @@ def render_ebuild(spec: dict) -> str:
         inherits.append("git-r3")
     if build_system in ("cmake", "meson"):
         inherits.append(build_system)
+    elif build_system == "python":
+        inherits.append("distutils-r1")
     for eclass in spec["eclasses"]:
         if eclass not in inherits:
             inherits.append(eclass)
@@ -239,8 +275,15 @@ def render_ebuild(spec: dict) -> str:
     lines = [
         "# Generated by Gentoo Overlay Tools (GTO).",
         "# Review metadata, eclass requirements, dependencies, and phases before committing.",
+        "",
         f"EAPI={spec['eapi']}",
     ]
+    if build_system == "python":
+        python = spec["python"]
+        lines.append("")
+        if python["single_impl"]:
+            lines.append("DISTUTILS_SINGLE_IMPL=1")
+        lines += [f'DISTUTILS_USE_PEP517={python["backend"]}', f'PYTHON_COMPAT=( {" ".join(python["compat"])} )']
     if inherits:
         lines += ["", f"inherit {' '.join(inherits)}"]
 
@@ -257,8 +300,9 @@ def render_ebuild(spec: dict) -> str:
             lines.append(f'EGIT_BRANCH="{spec["egit_branch"]}"')
 
     lines += [
-        f'SLOT="{spec["slot"]}"',
+        "",
         f'LICENSE="{spec["license"]}"',
+        f'SLOT="{spec["slot"]}"',
         f'KEYWORDS="{spec["keywords"]}"',
     ]
     if spec["iuse"]:
@@ -267,11 +311,16 @@ def render_ebuild(spec: dict) -> str:
         lines.append(f'REQUIRED_USE="{spec["required_use"]}"')
 
     dependencies = spec["dependencies"]
-    for scope in ("BDEPEND", "DEPEND", "RDEPEND"):
-        default = f'{DOLLAR}{{DEPEND}}' if scope == "RDEPEND" else None
-        lines += _render_dependency_scope(scope, dependencies.get(scope), default)
-    if "PDEPEND" in dependencies and dependencies["PDEPEND"] not in ("", []):
-        lines += _render_dependency_scope("PDEPEND", dependencies["PDEPEND"])
+    populated = [scope for scope in _DEPENDENCY_SCOPES if dependencies.get(scope)]
+    if populated:
+        lines.append("")
+    for scope in populated:
+        lines += _render_dependency_scope(scope, dependencies[scope])
+    if build_system == "python" and spec["python"]["tests"] != "none":
+        python = spec["python"]
+        lines += ["", f'distutils_enable_tests {python["tests"]}']
+        if python["test_dir"]:
+            lines += ["", "python_test() {", f'\teunittest discover -s {python["test_dir"]} -v', "}"]
 
     for phase in spec["phases"]:
         lines += ["", *_render_phase(phase, build_system)]
@@ -285,6 +334,7 @@ def create_ebuild(
     force: bool = False,
     dry_run: bool = False,
 ) -> tuple[Path, str]:
+    spec = deepcopy(spec)
     validate_spec(spec)
     root = Path(overlay_root).expanduser().resolve()
     if not root.is_dir():
@@ -311,4 +361,11 @@ def create_ebuild(
     else:
         with target.open("x", encoding="utf-8", newline="\n") as stream:
             stream.write(content)
+    if spec.get("metadata"):
+        metadata_path = target.parent / "metadata.xml"
+        try:
+            with metadata_path.open("x", encoding="utf-8", newline="\n") as stream:
+                stream.write(render_metadata(spec))
+        except FileExistsError:
+            pass  # Metadata is shared by versions and never overwritten.
     return target, content

@@ -1,142 +1,94 @@
-# Gentoo Overlay Tools
+# Gentoo Overlay Tools (GTO)
+
+[English](README.md) | [简体中文](README.zh-CN.md)
 
 [![CI](https://github.com/weearc/gentoo-overlay-tools/actions/workflows/ci.yml/badge.svg)](https://github.com/weearc/gentoo-overlay-tools/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-purple.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB.svg)](https://www.python.org/)
 
-**A small, read-only toolkit for understanding Gentoo updates and keeping personal overlays tidy.**
+**An interactive workbench for Gentoo overlays, ebuild creation, and system maintenance.**
 
-Gentoo gives you a lot of control. It also gives you a lot of terminal output. Gentoo Overlay Tools (GTO) turns some of that output into useful reports and performs lightweight checks on local overlays—without silently changing your system.
+GTO helps Gentoo users understand Portage update plans, create ebuild scaffolds through a guided workflow, and keep personal overlays maintainable. It is designed for people who want control over their own package sources, keywords, USE flags, slots, and update policy.
 
-> Status: early development. The first release focuses on emerge-plan reports, overlay structure checks, and environment diagnostics.
+## Features
 
-## What it does
-
-- **Emerge plan reports** — summarize package actions, binary/source builds, download size, slot changes, masked dependencies, skipped updates, and USE mismatches from saved `emerge --pretend` output.
-- **Overlay checks** — inspect repository metadata, `profiles/repo_name`, ebuild paths, EAPI declarations, package Manifests, and XML metadata.
-- **Environment diagnostics** — show whether common Gentoo maintenance tools are installed and whether key Portage configuration paths exist.
-
-GTO is intentionally conservative: it reads files and command output, but does not run `emerge`, edit Portage configuration, generate Manifests, or modify an overlay.
+- **Ebuild assistant** — create a package ebuild through an interactive CLI wizard or a JSON specification. Choose distfile or live Git sources, select CMake/Meson/manual build handling, and fill in LICENSE, SLOT, KEYWORDS, IUSE, REQUIRED_USE, and dependency fields.
+- **Portage plan reports** — turn saved emerge --pretend output into concise text, Markdown, or JSON summaries, including package actions, binary/source builds, download sizes, masks, blockers, skipped updates, and USE mismatches.
+- **Overlay checks** — inspect repository metadata, ebuild layout, EAPI declarations, Manifests, and metadata XML.
+- **Environment diagnostics** — check common Gentoo tools and important Portage paths without dumping configuration values.
+- **English and Simplified Chinese** — switch the CLI language with --lang or GTO_LANG; the website and README are bilingual too.
 
 ## Quick start
 
-Requirements: Python 3.11 or newer.
+Python 3.11 or newer is required. GTO has no third-party runtime dependencies.
 
-Install from a clone with [pipx](https://pipx.pypa.io/):
+    git clone https://github.com/weearc/gentoo-overlay-tools.git
+    cd gentoo-overlay-tools
+    python -m pip install .
+    gto --help
 
-```bash
-git clone https://github.com/weearc/gentoo-overlay-tools.git
-cd gentoo-overlay-tools
-pipx install .
-```
+Launch the interactive menu:
 
-Or install into the active Python environment:
+    gto
+    # or
+    gto --lang zh interactive
 
-```bash
-python -m pip install .
-```
+Create an ebuild with the guided wizard:
 
-Check that the command is available:
+    gto ebuild create --overlay /var/db/repos/my-overlay
 
-```bash
-gto --help
-gto doctor
-```
+Preview the generated ebuild without writing it:
 
-## Usage
+    gto ebuild create --overlay /var/db/repos/my-overlay --dry-run
 
-### 1. Review an emerge update plan
+For repeatable or scripted generation, use the included JSON example:
 
-Generate a pretend plan using your normal Portage options, then pass the saved output to GTO:
+    gto ebuild create --overlay /var/db/repos/my-overlay --spec examples/ebuild-spec.json --dry-run
 
-```bash
-emerge --pretend --verbose --tree --with-bdeps=y @world > emerge-plan.txt
-gto plan emerge-plan.txt
-```
+Use --force only when you explicitly intend to replace an existing ebuild.
 
-You can also pipe the output directly:
+## Typical workflows
 
-```bash
-emerge --pretend --verbose --tree --with-bdeps=y @world | gto plan -
-```
+### Create an ebuild
 
-Choose a report format:
+The wizard asks for the category, package name, version, source type, build system, homepage, license, and dependency metadata. USE-related fields are intentionally interactive: add IUSE flags one by one, choose whether each flag is enabled by default, then enter REQUIRED_USE expressions and BDEPEND, DEPEND, and RDEPEND atoms or USE conditionals.
 
-```bash
-gto plan emerge-plan.txt --format markdown --output update-report.md
-gto plan emerge-plan.txt --format json --output update-report.json
-```
+For a live Git ebuild, GTO uses git-r3 and requires version 9999. For distfiles, you provide the SRC_URI; GTO does not guess upstream download URLs or license identifiers.
 
-The report highlights signals worth reviewing, including masked dependencies, unsatisfied dependencies, skipped updates, blockers, and binary packages ignored because of USE-flag differences. It does not decide whether a proposed update is safe; always review the original Portage output before proceeding.
+The generated file is a starting scaffold, not a claim that the package is ready for the tree. Review the source layout, patches, build phases, dependencies, and keyword policy. GTO does not generate a Manifest automatically; after review, run:
 
-### 2. Check a personal overlay
+    ebuild category/package/package-version.ebuild manifest
 
-```bash
-gto overlay check /var/db/repos/my-overlay
-```
+### Review an emerge update plan
 
-The checker looks for common repository-structure problems:
+    emerge --pretend --verbose --tree --with-bdeps=y @world > emerge-plan.txt
+    gto plan emerge-plan.txt
+    gto plan emerge-plan.txt --format markdown --output update-report.md
+    gto plan emerge-plan.txt --format json --output update-report.json
 
-- missing `metadata/layout.conf` or `profiles/repo_name`;
-- inconsistent repository names;
-- invalid repository-level XML metadata;
-- ebuilds outside the expected `category/package/package-version.ebuild` layout;
-- ebuilds without an explicit `EAPI=` declaration;
-- package directories without a `Manifest`.
+The parser is heuristic because Portage output is human-oriented and may change. Always compare its report with the original emerge output.
 
-This is a lightweight structural check, not a replacement for Gentoo's `pkgcheck` or other package QA tools.
+### Check an overlay and the local environment
 
-### 3. Inspect the local environment
+    gto overlay check /var/db/repos/my-overlay
+    gto doctor
+    gto doctor --format json
 
-```bash
-gto doctor
-gto doctor --root /mnt/gentoo
-gto doctor --format json
-```
+## Language
 
-The diagnostic command checks for common tools such as `emerge`, `emaint`, `pkgcheck`, `git`, `snapper`, and `btrfs`, plus the presence of important Portage configuration paths. It does not read or print configuration values.
+The CLI detects the system locale by default. You can override it per invocation:
 
-## Documentation site
+    gto --lang en doctor
+    gto --lang zh doctor
 
-The documentation website is published from `docs/` using GitHub Actions.
+Or set GTO_LANG=zh in your shell environment. The documentation site provides an English / 简体中文 switch.
 
-To enable deployment for this repository:
+## Design and safety
 
-1. Open **weearc/gentoo-overlay-tools** on GitHub.
-2. Go to **Settings → Pages**.
-3. Under **Build and deployment**, set **Source** to **GitHub Actions**.
+GTO can write an ebuild only when you explicitly run the creator. It does not run emerge, install or remove packages, edit make.conf or package.use, change keyword policy, or silently modify an existing ebuild. Existing files are protected unless --force is supplied.
 
-The custom domain `repo.weearc.top` belongs to the account's user-site repository, **weearc/weearc.github.io**. Its root-level `CNAME` file contains `repo.weearc.top`; keep the custom-domain and DNS configuration there. Do not add a second custom domain to this project repository.
-
-This project site is served under the inherited domain at:
-
-`https://repo.weearc.top/gentoo-overlay-tools/`
-
-## Development
-
-Run the test suite with the Python standard library:
-
-```bash
-python -m unittest discover -s tests -v
-```
-
-Install the project in editable mode while developing:
-
-```bash
-python -m pip install -e .
-```
-
-## Scope and safety
-
-GTO is designed as an inspection and reporting tool. It will not:
-
-- run package installation or removal commands;
-- change `make.conf`, `package.use`, `package.accept_keywords`, masks, or repository configuration;
-- create or rewrite ebuilds, Manifests, or repository metadata;
-- automatically unmask packages or change keyword policy.
-
-Portage output and overlay metadata can vary across systems. Treat reports as review aids, not as a substitute for reading the original output or running the official QA tools.
+Ebuild generation is intentionally conservative: required package metadata comes from your answers, not guessed values. Review generated content and run Gentoo's normal QA tools, such as pkgcheck, before relying on an ebuild. A successful structural check is not a guarantee that an ebuild builds or behaves correctly.
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+MIT. See LICENSE.

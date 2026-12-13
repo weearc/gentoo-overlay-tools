@@ -3,75 +3,152 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#111827">
-  <meta name="description" content="Gentoo Overlay Tools — readable emerge plan reports and safe overlay checks.">
-  <title>Gentoo Overlay Tools — Make Gentoo maintenance clearer</title>
+  <meta name="theme-color" content="#0b1020">
+  <meta name="description" content="Gentoo Overlay Tools — an interactive ebuild and overlay workbench.">
+  <title>Gentoo Overlay Tools — Build and maintain your overlay</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
     :root{color-scheme:dark;--bg:#0b1020;--panel:#111a2e;--muted:#9aa8c2;--text:#edf2ff;--lime:#b8f36b;--cyan:#72d8e8;--line:#26334c}
     *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 75% -10%,#20385a 0,transparent 42%),var(--bg);color:var(--text);font-family:Manrope,system-ui,sans-serif;line-height:1.65}
-    a{color:inherit;text-decoration:none}.wrap{max-width:1120px;margin:auto;padding:0 28px}.nav{height:76px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #ffffff12}.brand{font-weight:800;letter-spacing:-.04em}.brand span{color:var(--lime)}.navlinks{display:flex;gap:24px;color:var(--muted);font-size:14px}
+    a{color:inherit;text-decoration:none}.wrap{max-width:1120px;margin:auto;padding:0 28px}.nav{height:76px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #ffffff12}.brand{font-weight:800;letter-spacing:-.04em}.brand span{color:var(--lime)}.navright{display:flex;align-items:center;gap:24px}.navlinks{display:flex;gap:24px;color:var(--muted);font-size:14px}.lang{display:flex;gap:5px;padding:4px;border:1px solid var(--line);border-radius:9px}.lang button{border:0;background:transparent;color:var(--muted);padding:6px 9px;border-radius:6px;cursor:pointer;font:600 12px Manrope}.lang button.active{background:var(--lime);color:#101827}
     .hero{padding:104px 0 86px;display:grid;grid-template-columns:1.1fr .9fr;gap:64px;align-items:center}.eyebrow{font:12px 'DM Mono',monospace;color:var(--lime);letter-spacing:.14em;text-transform:uppercase}.hero h1{font-size:clamp(42px,6vw,70px);line-height:1.04;letter-spacing:-.065em;margin:18px 0 22px}.hero h1 em{font-style:normal;color:var(--lime)}.lead{font-size:18px;color:#b9c5d9;max-width:590px}.actions{display:flex;gap:14px;margin-top:32px;flex-wrap:wrap}.btn{padding:12px 18px;border-radius:9px;background:var(--lime);color:#101827;font-weight:800;font-size:14px}.btn.secondary{background:#ffffff0b;color:var(--text);border:1px solid var(--line)}
     .terminal{background:#080d18;border:1px solid #34435e;border-radius:14px;box-shadow:0 30px 90px #0008;overflow:hidden;font:13px/1.8 'DM Mono',monospace}.termbar{padding:13px 16px;border-bottom:1px solid #ffffff12;color:#8291aa}.dots{display:inline-flex;gap:6px;margin-right:10px}.dots i{width:8px;height:8px;border-radius:50%;background:#53627a}.termcontent{padding:22px;color:#c7d4e8}.prompt{color:var(--lime)}.cyan{color:var(--cyan)}.warn{color:#f6c66b}.muted{color:#71819c}
-    .section{padding:72px 0;border-top:1px solid #ffffff12}.section h2{font-size:32px;letter-spacing:-.04em;margin:8px 0 12px}.sub{color:var(--muted);max-width:680px}.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:34px}.card{padding:24px;border:1px solid var(--line);border-radius:13px;background:linear-gradient(145deg,#152039,#10182a)}.num{font:12px 'DM Mono';color:var(--lime)}.card h3{margin:13px 0 8px}.card p{margin:0;color:var(--muted);font-size:14px}.steps{display:grid;grid-template-columns:repeat(2,1fr);gap:18px;margin-top:30px}.step{padding:22px;border-left:2px solid var(--lime);background:#ffffff06}.step code{font:12px 'DM Mono';color:var(--cyan);display:block;white-space:pre-wrap;margin-top:12px}.footer{padding:34px 0;color:var(--muted);font-size:13px;border-top:1px solid #ffffff12;display:flex;justify-content:space-between;gap:20px}
-    @media(max-width:800px){.hero{grid-template-columns:1fr;padding:72px 0}.cards{grid-template-columns:1fr}.steps{grid-template-columns:1fr}.navlinks{gap:12px}.navlinks a:nth-child(2){display:none}.footer{flex-direction:column}}
+    .section{padding:72px 0;border-top:1px solid #ffffff12}.section h2{font-size:32px;letter-spacing:-.04em;margin:8px 0 12px}.sub{color:var(--muted);max-width:720px}.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:34px}.card{padding:24px;border:1px solid var(--line);border-radius:13px;background:linear-gradient(145deg,#152039,#10182a)}.num{font:12px 'DM Mono';color:var(--lime)}.card h3{margin:13px 0 8px}.card p{margin:0;color:var(--muted);font-size:14px}.steps{display:grid;grid-template-columns:repeat(2,1fr);gap:18px;margin-top:30px}.step{padding:22px;border-left:2px solid var(--lime);background:#ffffff06}.step code{font:12px 'DM Mono';color:var(--cyan);display:block;white-space:pre-wrap;margin-top:12px}.footer{padding:34px 0;color:var(--muted);font-size:13px;border-top:1px solid #ffffff12;display:flex;justify-content:space-between;gap:20px}
+    @media(max-width:900px){.cards{grid-template-columns:repeat(2,1fr)}}@media(max-width:800px){.hero{grid-template-columns:1fr;padding:72px 0}.steps{grid-template-columns:1fr}.navright{gap:12px}.navlinks{gap:12px}.navlinks a:nth-child(2){display:none}.footer{flex-direction:column}}@media(max-width:520px){.cards{grid-template-columns:1fr}.navlinks{display:none}.wrap{padding:0 20px}}
   </style>
 </head>
 <body>
   <header class="wrap nav">
     <a class="brand" href="#">GENTOO<span>/</span>TOOLS</a>
-    <nav class="navlinks"><a href="#features">Features</a><a href="#usage">How to use</a><a href="https://github.com/weearc/gentoo-overlay-tools">GitHub ↗</a></nav>
+    <div class="navright">
+      <nav class="navlinks"><a href="#features" data-i18n="nav_features">Features</a><a href="#usage" data-i18n="nav_usage">Usage</a><a href="https://github.com/weearc/gentoo-overlay-tools">GitHub ↗</a></nav>
+      <div class="lang" aria-label="Language">
+        <button type="button" data-lang="en" class="active">EN</button>
+        <button type="button" data-lang="zh">中文</button>
+      </div>
+    </div>
   </header>
   <main class="wrap">
     <section class="hero">
       <div>
-        <div class="eyebrow">A practical toolkit for Gentoo maintainers</div>
-        <h1>Make Gentoo<br><em>easier to read.</em></h1>
-        <p class="lead">Turn noisy emerge plans into clear reports. Catch common overlay structure issues. Inspect your system without changing a thing.</p>
-        <div class="actions"><a class="btn" href="https://github.com/weearc/gentoo-overlay-tools">View on GitHub ↗</a><a class="btn secondary" href="#usage">Get started</a></div>
+        <div class="eyebrow" data-i18n="eyebrow">A practical workbench for Gentoo maintainers</div>
+        <h1 data-i18n="hero_title">Understand, create,<br><em>maintain.</em></h1>
+        <p class="lead" data-i18n="hero_lead">Make Portage plans easier to read, create ebuild scaffolds with a guided workflow, and keep your own overlay under control.</p>
+        <div class="actions"><a class="btn" href="https://github.com/weearc/gentoo-overlay-tools" data-i18n="github_button">View on GitHub ↗</a><a class="btn secondary" href="#usage" data-i18n="start_button">Get started</a></div>
       </div>
       <div class="terminal">
-        <div class="termbar"><span class="dots"><i></i><i></i><i></i></span>gto · update review</div>
+        <div class="termbar"><span class="dots"><i></i><i></i><i></i></span>gto · ebuild assistant</div>
         <div class="termcontent">
-          <div><span class="prompt">$</span> gto plan emerge-plan.txt</div>
-          <br><div class="cyan">Gentoo update plan</div>
-          <div>Packages: 51</div><div>New: 16　Upgrades: 22　Rebuilds: 3</div>
-          <div>Binary/source: 48 / 3</div><div>Parsed download size: 401.55 MiB</div><br>
-          <div class="warn">! Review signals</div><div>• masked dependency: ~amd64</div><div>• skipped update: unsatisfied dependency</div><div>• binary package USE mismatch</div><br>
-          <div class="muted">Read-only report · no system changes</div>
+          <div><span class="prompt">$</span> gto ebuild create</div>
+          <br><div class="cyan">Guided ebuild creation</div>
+          <div>Category: app-misc</div><div>Package: example</div><div>Source: distfile</div>
+          <div>Build system: CMake</div><div>IUSE: +gui wayland</div>
+          <br><div class="warn">✓ ebuild scaffold ready for review</div>
+          <div class="muted">No guessed SRC_URI · no automatic Manifest</div>
         </div>
       </div>
     </section>
     <section class="section" id="features">
-      <div class="eyebrow">What it does</div><h2>Small tools. Clear signals.</h2>
-      <p class="sub">GTO is built for everyday maintenance workflows: understand what Portage is proposing, inspect your own overlay, and quickly check the tools available on a machine.</p>
+      <div class="eyebrow" data-i18n="features_eyebrow">What it does</div><h2 data-i18n="features_title">One workbench, four useful workflows.</h2>
+      <p class="sub" data-i18n="features_sub">GTO brings package creation and everyday Gentoo maintenance together, while keeping every important decision in your hands.</p>
       <div class="cards">
-        <article class="card"><div class="num">01 / PLAN</div><h3>Understand updates</h3><p>Summarize package actions, binary and source builds, download sizes, masked dependencies, skipped updates, blockers and USE mismatches.</p></article>
-        <article class="card"><div class="num">02 / OVERLAY</div><h3>Keep overlays tidy</h3><p>Check repository metadata, ebuild placement, EAPI declarations, Manifests and XML metadata before you push.</p></article>
-        <article class="card"><div class="num">03 / DOCTOR</div><h3>Know your environment</h3><p>Check common maintenance tools and important Portage paths without dumping configuration values.</p></article>
+        <article class="card"><div class="num">01 / PLAN</div><h3 data-i18n="plan_title">Understand updates</h3><p data-i18n="plan_text">Summarize package actions, binary and source builds, download sizes, masks, blockers, skipped updates and USE mismatches.</p></article>
+        <article class="card"><div class="num">02 / EBUILD</div><h3 data-i18n="ebuild_title">Create ebuilds</h3><p data-i18n="ebuild_text">Use guided prompts for distfiles or live Git sources, CMake or Meson, IUSE, REQUIRED_USE and dependencies. Export a reviewable ebuild scaffold.</p></article>
+        <article class="card"><div class="num">03 / OVERLAY</div><h3 data-i18n="overlay_title">Maintain overlays</h3><p data-i18n="overlay_text">Check repository metadata, ebuild placement, EAPI declarations, Manifests and metadata XML.</p></article>
+        <article class="card"><div class="num">04 / DOCTOR</div><h3 data-i18n="doctor_title">Inspect your system</h3><p data-i18n="doctor_text">Check common maintenance tools and important Portage paths without dumping configuration values.</p></article>
       </div>
     </section>
     <section class="section" id="usage">
-      <div class="eyebrow">Getting started</div><h2>Up and running in minutes.</h2>
-      <p class="sub">Python 3.11+ is all you need. GTO has no runtime third-party dependencies.</p>
+      <div class="eyebrow" data-i18n="usage_eyebrow">Getting started</div><h2 data-i18n="usage_title">From install to your first ebuild.</h2>
+      <p class="sub" data-i18n="usage_sub">Python 3.11+ is required. GTO has no third-party runtime dependencies.</p>
       <div class="steps">
-        <div class="step"><strong>1. Clone the repository</strong><code>git clone https://github.com/weearc/gentoo-overlay-tools.git
+        <div class="step"><strong data-i18n="step_install">1. Install GTO</strong><code>git clone https://github.com/weearc/gentoo-overlay-tools.git
 cd gentoo-overlay-tools
 python -m pip install .</code></div>
-        <div class="step"><strong>2. Review an update plan</strong><code>emerge --pretend --verbose --tree @world > plan.txt
-gto plan plan.txt --format markdown</code></div>
-        <div class="step"><strong>3. Check your overlay</strong><code>gto overlay check /var/db/repos/my-overlay</code></div>
-        <div class="step"><strong>4. Inspect your system</strong><code>gto doctor
-gto doctor --format json</code></div>
+        <div class="step"><strong data-i18n="step_menu">2. Open the interactive menu</strong><code>gto
+gto --lang zh interactive</code></div>
+        <div class="step"><strong data-i18n="step_ebuild">3. Create an ebuild</strong><code>gto ebuild create --overlay /var/db/repos/my-overlay
+gto ebuild create --dry-run</code></div>
+        <div class="step"><strong data-i18n="step_plan">4. Review updates and your overlay</strong><code>gto plan emerge-plan.txt
+gto overlay check /var/db/repos/my-overlay
+gto doctor</code></div>
       </div>
     </section>
     <section class="section">
-      <div class="eyebrow">Safety first</div><h2>Read-only by design.</h2>
-      <p class="sub">GTO does not run emerge, edit Portage configuration, generate Manifests, rewrite ebuilds, or automatically unmask packages. It helps you understand the situation; you stay in control of the decision.</p>
+      <div class="eyebrow" data-i18n="safety_eyebrow">Keep control</div><h2 data-i18n="safety_title">Assistive, not autonomous.</h2>
+      <p class="sub" data-i18n="safety_text">The ebuild creator writes only when you explicitly ask it to. GTO does not run emerge, alter Portage configuration, guess upstream URLs or license identifiers, or generate a Manifest without your review. Existing ebuilds are protected unless you pass --force.</p>
     </section>
   </main>
-  <footer class="wrap footer"><span>Gentoo Overlay Tools · MIT License</span><span>Made for curious Gentoo users · <a href="https://github.com/weearc/gentoo-overlay-tools">Source code ↗</a></span></footer>
+  <footer class="wrap footer"><span>Gentoo Overlay Tools · MIT License</span><span data-i18n="footer_text">Built for curious Gentoo users · <a href="https://github.com/weearc/gentoo-overlay-tools">Source code ↗</a></span></footer>
+  <script>
+    (function () {
+      var messages = {
+        en: {
+          nav_features: "Features", nav_usage: "Usage",
+          eyebrow: "A practical workbench for Gentoo maintainers",
+          hero_title: "Understand, create,<br><em>maintain.</em>",
+          hero_lead: "Make Portage plans easier to read, create ebuild scaffolds with a guided workflow, and keep your own overlay under control.",
+          github_button: "View on GitHub ↗", start_button: "Get started",
+          features_eyebrow: "What it does", features_title: "One workbench, four useful workflows.",
+          features_sub: "GTO brings package creation and everyday Gentoo maintenance together, while keeping every important decision in your hands.",
+          plan_title: "Understand updates", plan_text: "Summarize package actions, binary and source builds, download sizes, masks, blockers, skipped updates and USE mismatches.",
+          ebuild_title: "Create ebuilds", ebuild_text: "Use guided prompts for distfiles or live Git sources, CMake or Meson, IUSE, REQUIRED_USE and dependencies. Export a reviewable ebuild scaffold.",
+          overlay_title: "Maintain overlays", overlay_text: "Check repository metadata, ebuild placement, EAPI declarations, Manifests and metadata XML.",
+          doctor_title: "Inspect your system", doctor_text: "Check common maintenance tools and important Portage paths without dumping configuration values.",
+          usage_eyebrow: "Getting started", usage_title: "From install to your first ebuild.",
+          usage_sub: "Python 3.11+ is required. GTO has no third-party runtime dependencies.",
+          step_install: "1. Install GTO", step_menu: "2. Open the interactive menu",
+          step_ebuild: "3. Create an ebuild", step_plan: "4. Review updates and your overlay",
+          safety_eyebrow: "Keep control", safety_title: "Assistive, not autonomous.",
+          safety_text: "The ebuild creator writes only when you explicitly ask it to. GTO does not run emerge, alter Portage configuration, guess upstream URLs or license identifiers, or generate a Manifest without your review. Existing ebuilds are protected unless you pass --force.",
+          footer_text: 'Built for curious Gentoo users · <a href="https://github.com/weearc/gentoo-overlay-tools">Source code ↗</a>'
+        },
+        zh: {
+          nav_features: "功能", nav_usage: "使用方法",
+          eyebrow: "为 Gentoo 维护者准备的实用工具箱",
+          hero_title: "理解、创建，<br><em>持续维护。</em>",
+          hero_lead: "让 Portage 更新计划更易读，通过交互式向导创建 ebuild 初始模板，并掌控自己的 Overlay。",
+          github_button: "在 GitHub 查看 ↗", start_button: "快速开始",
+          features_eyebrow: "功能介绍", features_title: "一个工具箱，覆盖四类日常工作。",
+          features_sub: "GTO 将软件包创建与 Gentoo 日常维护整合在一起，同时把重要决策权留给使用者。",
+          plan_title: "理解更新计划", plan_text: "汇总软件包操作、二进制与源码构建、下载大小、屏蔽项、阻塞项、跳过的更新和 USE 不匹配。",
+          ebuild_title: "创建 Ebuild", ebuild_text: "通过向导配置源码压缩包或实时 Git、CMake 或 Meson、IUSE、REQUIRED_USE 和依赖，并输出可审查的 ebuild 模板。",
+          overlay_title: "维护 Overlay", overlay_text: "检查仓库元数据、ebuild 路径、EAPI 声明、Manifest 和 metadata XML。",
+          doctor_title: "检查系统环境", doctor_text: "检查常用维护工具和重要 Portage 路径，不会倾倒配置文件内容。",
+          usage_eyebrow: "快速开始", usage_title: "从安装到创建第一个 Ebuild。",
+          usage_sub: "需要 Python 3.11 或更新版本。GTO 没有第三方运行时依赖。",
+          step_install: "1. 安装 GTO", step_menu: "2. 打开交互式菜单",
+          step_ebuild: "3. 创建 Ebuild", step_plan: "4. 检查更新与 Overlay",
+          safety_eyebrow: "保持控制权", safety_title: "辅助决策，而非擅自操作。",
+          safety_text: "只有明确执行创建操作时，GTO 才会写入 ebuild。它不会运行 emerge、修改 Portage 配置、猜测上游下载地址或许可证标识符，也不会在未经检查的情况下生成 Manifest。除非显式传入 --force，否则不会覆盖已有 ebuild。",
+          footer_text: '为热爱 Gentoo 的用户而做 · <a href="https://github.com/weearc/gentoo-overlay-tools">源代码 ↗</a>'
+        }
+      };
+      function setLanguage(lang) {
+        var selected = messages[lang] ? lang : "en";
+        document.documentElement.lang = selected === "zh" ? "zh-CN" : "en";
+        document.querySelectorAll("[data-i18n]").forEach(function (node) {
+          var key = node.getAttribute("data-i18n");
+          if (messages[selected][key]) node.innerHTML = messages[selected][key];
+        });
+        document.querySelectorAll("[data-lang]").forEach(function (button) {
+          button.classList.toggle("active", button.getAttribute("data-lang") === selected);
+        });
+        try { localStorage.setItem("gto-lang", selected); } catch (error) {}
+      }
+      document.querySelectorAll("[data-lang]").forEach(function (button) {
+        button.addEventListener("click", function () { setLanguage(button.getAttribute("data-lang")); });
+      });
+      var initial = "en";
+      try {
+        initial = localStorage.getItem("gto-lang") || (navigator.language && navigator.language.toLowerCase().indexOf("zh") === 0 ? "zh" : "en");
+      } catch (error) {
+        initial = navigator.language && navigator.language.toLowerCase().indexOf("zh") === 0 ? "zh" : "en";
+      }
+      setLanguage(initial);
+    })();
+  </script>
 </body>
 </html>

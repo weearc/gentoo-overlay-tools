@@ -1,0 +1,19 @@
+{
+  "category": "app-misc",
+  "package": "example",
+  "version": "1.0.0",
+  "eapi": "8",
+  "source": "distfile",
+  "build_system": "cmake",
+  "description": "Example package scaffold",
+  "homepage": "https://example.invalid/",
+  "src_uri": "https://example.invalid/example-1.0.0.tar.xz",
+  "license": "MIT",
+  "slot": "0",
+  "keywords": "~amd64",
+  "iuse": "+gui wayland",
+  "required_use": "gui? ( wayland )",
+  "bdepend": "dev-build/cmake",
+  "depend": "",
+  "rdepend": ""
+}

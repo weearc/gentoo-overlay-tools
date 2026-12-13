@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "gentoo-overlay-tools"
-version = "0.1.0"
-description = "Read-only reports and checks for Gentoo systems and overlays"
+version = "0.2.0"
+description = "Interactive Gentoo overlay and ebuild maintenance toolkit"
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }

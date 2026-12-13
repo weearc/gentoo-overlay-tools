@@ -9,6 +9,8 @@ from dataclasses import asdict, dataclass, field
 import re
 from pathlib import Path
 
+from .i18n import t
+
 
 PACKAGE_RE = re.compile(
     r"^\[(?P<kind>[^]]+)\]\s+(?P<atom>\S+)(?:\s+\[(?P<old>[^]]+)\])?"
@@ -60,7 +62,7 @@ def _size_kib(line: str) -> float | None:
     return value * {"kib": 1, "mib": 1024, "gib": 1024 * 1024}[unit]
 
 
-def parse_plan(text: str) -> PlanReport:
+def parse_plan(text: str, lang: str = "en") -> PlanReport:
     report = PlanReport()
     for line in text.splitlines():
         stripped = line.strip()
@@ -87,9 +89,9 @@ def parse_plan(text: str) -> PlanReport:
         if "ignored due to non matching use" in stripped.lower():
             report.use_mismatches.append(stripped)
     if not report.packages:
-        report.warnings.append("No package action lines were recognized. Check that this is emerge --pretend output.")
+        report.warnings.append(t("plan_no_packages", lang))
     if "Total:" in text and not report.download_kib:
-        report.warnings.append("A Portage Total line was found, but individual package sizes were not parsed.")
+        report.warnings.append(t("plan_total_unparsed", lang))
     return report
 
 
@@ -100,27 +102,27 @@ def load_plan(path: str) -> str:
     return Path(path).read_text(encoding="utf-8", errors="replace")
 
 
-def render_markdown(report: PlanReport) -> str:
+def render_markdown(report: PlanReport, lang: str = "en") -> str:
     s = report.summary
     lines = [
-        "# Gentoo update plan",
+        f"# {t('plan_title', lang)}",
         "",
-        f"- Packages: **{s['packages']}** ({s['new']} new, {s['upgrades']} upgrades, {s['rebuilds']} rebuilds)",
-        f"- Binary/source actions: **{s['binary']} / {s['source']}**",
-        f"- Parsed package download sizes: **{s['download_mib']} MiB**",
+        f"- {t('packages', lang)}: **{s['packages']}** ({s['new']} {t('new', lang)}, {s['upgrades']} {t('upgrades', lang)}, {s['rebuilds']} {t('rebuilds', lang)})",
+        f"- {t('binary_source_actions', lang)}: **{s['binary']} / {s['source']}**",
+        f"- {t('download_sizes', lang)}: **{s['download_mib']} MiB**",
         "",
     ]
     sections = [
-        ("Masked packages", report.masked),
-        ("Skipped updates", report.skipped),
-        ("Blockers", report.blockers),
-        ("Unsatisfied dependencies", report.unsatisfied),
-        ("USE mismatches", report.use_mismatches),
-        ("Parser notes", report.warnings),
+        (t("masked_packages", lang), report.masked),
+        (t("skipped_updates", lang), report.skipped),
+        (t("blockers", lang), report.blockers),
+        (t("unsatisfied_dependencies", lang), report.unsatisfied),
+        (t("use_mismatches", lang), report.use_mismatches),
+        (t("parser_notes", lang), report.warnings),
     ]
     for title, entries in sections:
         if entries:
             lines += [f"## {title}", ""] + [f"- {entry}" for entry in entries] + [""]
     if not any(items for _, items in sections):
-        lines += ["No known warning patterns were detected. This is not a safety guarantee."]
+        lines += [t("no_warnings", lang)]
     return "\n".join(lines).rstrip() + "\n"

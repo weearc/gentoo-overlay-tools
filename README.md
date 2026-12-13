@@ -100,16 +100,17 @@ The diagnostic command checks for common tools such as `emerge`, `emaint`, `pkgc
 
 The documentation website is published from `docs/` using GitHub Actions.
 
-To enable it:
+To enable deployment for this repository:
 
-1. Open the repository on GitHub.
+1. Open **weearc/gentoo-overlay-tools** on GitHub.
 2. Go to **Settings → Pages**.
 3. Under **Build and deployment**, set **Source** to **GitHub Actions**.
-4. Under **Custom domain**, enter `repo.weearc.top` and save.
-5. Keep the DNS record at your DNS provider as a CNAME: `repo` → `weearc.github.io`.
-6. Once GitHub verifies the DNS record and HTTPS is ready, enable **Enforce HTTPS**.
 
-The published `docs/CNAME` file preserves the custom domain across deployments. If the domain is still attached to another GitHub Pages repository, detach it there before assigning it to this repository.
+The custom domain `repo.weearc.top` belongs to the account's user-site repository, **weearc/weearc.github.io**. Its root-level `CNAME` file contains `repo.weearc.top`; keep the custom-domain and DNS configuration there. Do not add a second custom domain to this project repository.
+
+This project site is served under the inherited domain at:
+
+`https://repo.weearc.top/gentoo-overlay-tools/`
 
 ## Development
 

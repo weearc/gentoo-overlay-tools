@@ -107,7 +107,7 @@ class EbuildTests(unittest.TestCase):
         self.assertIn("gui? (", rendered)
         self.assertIn("!gui? (", rendered)
         self.assertIn("app-misc/companion", rendered)
-        self.assertEqual(rendered.count("gui? ("), 1)
+        self.assertEqual(rendered.count("\n    gui? (\n"), 1)
 
     def test_invalid_eclass_is_rejected(self):
         spec = {**BASE_SPEC, "eclasses": ["bad/eclass"]}

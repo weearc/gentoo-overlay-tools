@@ -129,6 +129,9 @@ gto doctor</code></div>
       function setLanguage(lang) {
         var selected = messages[lang] ? lang : "en";
         document.documentElement.lang = selected === "zh" ? "zh-CN" : "en";
+        document.title = selected === "zh" ? "Gentoo Overlay Tools — 构建并维护你的 Overlay" : "Gentoo Overlay Tools — Build and maintain your overlay";
+        var description = document.querySelector('meta[name="description"]');
+        if (description) description.setAttribute("content", selected === "zh" ? "Gentoo Overlay Tools：用于交互式创建 Ebuild 与维护 Gentoo Overlay 的工具箱。" : "Gentoo Overlay Tools — an interactive ebuild and overlay workbench.");
         document.querySelectorAll("[data-i18n]").forEach(function (node) {
           var key = node.getAttribute("data-i18n");
           if (messages[selected][key]) node.innerHTML = messages[selected][key];

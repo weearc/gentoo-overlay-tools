@@ -269,6 +269,8 @@ curl -I -L https://repo.weearc.top/gentoo-overlay-tools/guide.html
 
 项目仓库继承用户站点域名，不应再单独申请同一个域名。
 
+如果 Cloudflare 对 repo 记录启用了代理（橙色云朵），公网 DNS 查询会返回 Cloudflare 的 A/AAAA 地址，而不是显示 CNAME 目标。响应中出现 cf-mitigated: challenge，说明请求在到达网页之前就被 Cloudflare 挑战了。最简单的 GitHub Pages 配置是只把 repo 这条记录切换为 DNS-only（灰色云朵），CNAME 目标仍保持 weearc.github.io。这会关闭该主机名的 Cloudflare 代理功能，但不会影响其他子域名。如果希望保留代理，请在 Cloudflare Security Events 中确认触发规则，再为 repo.weearc.top 添加范围尽可能小的例外。自定义 Skip 规则可以跳过 Super Bot Fight Mode 或 WAF 规则，但 Free 计划的 Bot Fight Mode 无法通过自定义规则绕过。
+
 ## 安全边界与限制
 
 - 只有明确执行创建命令时才会写入 Ebuild；--dry-run 不写文件。

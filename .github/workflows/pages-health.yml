@@ -13,15 +13,15 @@ permissions: {}
 
 jobs:
   dns-and-https:
-    name: Check custom-domain DNS and HTTPS
+    name: Check GitHub Pages origin and Cloudflare edge
     runs-on: ubuntu-latest
-    timeout-minutes: 6
+    timeout-minutes: 4
     steps:
-      - name: Inspect DNS records
+      - name: Inspect public DNS and CAA
         shell: bash
         run: |
           set -euo pipefail
-          echo "=== CNAME ==="
+          echo "=== CNAME (may be hidden by Cloudflare proxy) ==="
           dig +noall +answer CNAME repo.weearc.top || true
           echo "=== A ==="
           dig +noall +answer A repo.weearc.top || true
@@ -31,30 +31,44 @@ jobs:
           dig +noall +answer CAA repo.weearc.top || true
           echo "=== CAA (parent zone) ==="
           dig +noall +answer CAA weearc.top || true
-          cname="$(dig +short CNAME repo.weearc.top | sed 's/\.$//' | tail -n1)"
-          if [[ -n "$cname" && "$cname" != "weearc.github.io" ]]; then
-            echo "::warning::repo.weearc.top currently aliases to $cname; expected weearc.github.io."
-          elif [[ -z "$cname" ]]; then
-            echo "::notice::No visible CNAME answer. Check whether the DNS provider proxies the record; inspect the A/AAAA answers above."
-          else
-            echo "CNAME target matches weearc.github.io."
-          fi
 
-      - name: Wait for Pages deployment and test HTTPS
+      - name: Test GitHub Pages origin directly
         shell: bash
         run: |
           set -u
           url="https://repo.weearc.top/gentoo-overlay-tools/guide.html"
-          for attempt in $(seq 1 12); do
-            echo "HTTPS probe $attempt/12: $url"
-            result="$(curl -sS -L -o /dev/null -w '%{http_code}' --connect-timeout 8 --max-time 20 "$url" 2>&1)" || true
+          origin_ok=0
+          for ip in 185.199.108.153 185.199.109.153 185.199.110.153 185.199.111.153; do
+            echo "Origin probe via GitHub Pages IP $ip"
+            result="$(curl -sS -o /dev/null -w '%{http_code}' --resolve "repo.weearc.top:443:$ip" --connect-timeout 5 --max-time 12 "$url" 2>&1)" || true
             echo "$result"
             if [[ "$result" == "200" ]]; then
-              echo "Custom-domain HTTPS is serving the guide page."
-              exit 0
+              origin_ok=1
+              break
             fi
-            sleep 15
           done
-          echo "::error::The guide page did not return HTTP 200 over HTTPS. Check the Pages certificate status, DNS CNAME, and CAA records."
-          curl -Iv --connect-timeout 8 --max-time 20 "$url" || true
-          exit 1
+          if [[ "$origin_ok" -ne 1 ]]; then
+            echo "::error::GitHub Pages origin did not return HTTP 200 with a valid TLS certificate. Check the custom domain and Enforce HTTPS in weearc/weearc.github.io Settings > Pages."
+            exit 1
+          fi
+          echo "GitHub Pages origin TLS and page response are healthy."
+
+      - name: Check Cloudflare edge response
+        shell: bash
+        run: |
+          set -u
+          url="https://repo.weearc.top/gentoo-overlay-tools/guide.html"
+          headers="$(mktemp)"
+          status="$(curl -sS -D "$headers" -o /dev/null -w '%{http_code}' --connect-timeout 5 --max-time 15 "$url" 2>&1)" || true
+          echo "Cloudflare edge HTTP status: $status"
+          if grep -qi '^cf-mitigated: challenge' "$headers"; then
+            echo "::error::Cloudflare returned cf-mitigated: challenge for the public documentation page. Adjust the security rule for repo.weearc.top or set its DNS record to DNS-only."
+            rm -f "$headers"
+            exit 1
+          fi
+          rm -f "$headers"
+          if [[ "$status" != "200" ]]; then
+            echo "::error::The public hostname did not return HTTP 200."
+            exit 1
+          fi
+          echo "Cloudflare edge and GitHub Pages origin both returned HTTP 200."

@@ -263,6 +263,8 @@ curl -I -L https://repo.weearc.top/gentoo-overlay-tools/guide.html
 
 The project repository inherits the user-site domain; its Pages settings should not claim a second custom domain.
 
+If Cloudflare proxies the repo CNAME (orange cloud), public DNS will show Cloudflare A/AAAA addresses instead of the CNAME target. A Cloudflare response containing cf-mitigated: challenge means Cloudflare challenged the request before it reached the page. The simplest GitHub Pages setup is to set only the repo record to DNS-only (gray cloud), with the CNAME target still set to weearc.github.io. This disables Cloudflare proxy features for that hostname, but does not change other subdomains. If you keep the proxy, inspect Cloudflare Security Events and add a narrowly scoped exception for repo.weearc.top. A custom Skip rule can bypass Super Bot Fight Mode or WAF rules, but Cloudflare Bot Fight Mode on the Free plan cannot be bypassed by custom rules.
+
 ## Safety and limitations
 
 - Ebuild creation writes only when explicitly invoked; --dry-run writes nothing.

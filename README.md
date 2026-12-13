@@ -6,6 +6,8 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-purple.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB.svg)](https://www.python.org/)
 
+[Project website](https://repo.weearc.top/gentoo-overlay-tools/)
+
 **An interactive workbench for Gentoo overlays, ebuild creation, and system maintenance.**
 
 GTO helps Gentoo users understand Portage update plans, create ebuild scaffolds through a guided workflow, and keep personal overlays maintainable. It is designed for people who want control over their own package sources, keywords, USE flags, slots, and update policy.

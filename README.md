@@ -52,7 +52,7 @@ The wizard asks for:
 
 - Category, package name, version, EAPI, description, homepage, license, SLOT, and KEYWORDS.
 - Distfile (SRC_URI) or live Git (git-r3, version 9999) source.
-- Manual, CMake, or Meson build handling.
+- Manual, CMake, Meson, or Python PEP 517 build handling.
 - IUSE flags, including enabled-by-default (+flag), disabled-by-default (-flag), or no default.
 - Optional eclasses selected from a small catalogue, plus custom eclass names.
 - Optional src_prepare, src_configure, src_compile, and src_install phase stubs.
@@ -127,6 +127,32 @@ RDEPEND="
 
 A generated ebuild is a scaffold, not a verified package. Review metadata, eclass-specific variables, dependency atoms, patches, build phases, and keyword policy. Existing ebuilds are not overwritten unless --force is explicitly supplied.
 
+### Python packaging and metadata
+
+Choose Python to configure distutils-r1, the PEP 517 backend, single/multi implementation mode, PYTHON_COMPAT and test runner. Select only implementations supported by upstream. Unittest can use a custom discovery directory. Metadata generation infers GitHub remote-id from an explicit upstream URL and never overwrites an existing metadata.xml. Empty dependencies are omitted; explicitly specify RDEPEND for dependencies needed at runtime.
+
+~~~sh
+gto ebuild create --overlay . --spec examples/python-live-spec.json --dry-run
+gto ebuild create --overlay . --spec examples/python-live-spec.json --metadata
+~~~
+
+### Fish / Zsh completion
+
+The installed package includes Fish vendor completions and Zsh site-functions. For virtual environments or custom prefixes, activate manually:
+
+~~~fish
+gto completion fish | source
+~~~
+
+~~~zsh
+mkdir -p ~/.zsh/completions
+gto completion zsh > ~/.zsh/completions/_gto
+fpath=(~/.zsh/completions $fpath)
+autoload -Uz compinit && compinit
+~~~
+
+Persist the Zsh fpath and compinit configuration in ~/.zshrc if desired. Completion covers subcommands, options, language, repository names and packages in the selected repository; file paths use native shell completion.
+
 ### 2. Manifest generation
 
 After reviewing an ebuild, explicitly ask Portage to generate or update its package Manifest:
@@ -176,7 +202,7 @@ Example clean result:
 No findings. The overlay structure looks clean.
 ~~~
 
-This is a lightweight structural check, not a replacement for pkgcheck, repoman, or an actual build.
+This is a lightweight structural check, not a replacement for pkgcheck or an actual build.
 
 ### 5. Portage update-plan reports
 
@@ -241,7 +267,7 @@ The CLI detects the system locale by default. The website has an EN / 中文 swi
 - Existing ebuilds are protected unless --force is passed.
 - Manifest generation and pkgcheck are separate explicit commands.
 - GTO does not run emerge, install or remove packages, edit make.conf, change USE/keyword policy, or automatically repair QA findings.
-- Eclass inheritance does not automatically configure eclass-specific variables or dependencies.
+- The Python template configures distutils-r1; other extra eclasses still require manual review.
 - The update-plan parser and overlay checker are best-effort helpers. Review generated ebuilds and validate them with Gentoo tooling.
 
 ## License

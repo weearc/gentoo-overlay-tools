@@ -52,7 +52,7 @@ gto ebuild create --overlay /var/db/repos/my-overlay
 
 - Category、软件包名称、版本、EAPI、描述、主页、许可证、SLOT 和 KEYWORDS。
 - 源码压缩包（SRC_URI）或实时 Git（git-r3，版本必须为 9999）。
-- 手动构建、CMake 或 Meson。
+- 手动构建、CMake、Meson 或 Python PEP 517。
 - IUSE 标记，并为每个标记选择默认启用（+flag）、默认关闭（-flag）或不指定默认状态。
 - 从常见列表中选择额外 eclass，也可以输入自定义 eclass 名称。
 - 是否生成 src_prepare、src_configure、src_compile、src_install 阶段模板。
@@ -127,6 +127,32 @@ RDEPEND="
 
 生成的只是初始模板，并不代表软件包已经通过 Gentoo QA。提交前请检查元数据、eclass 专属变量、依赖 atom、补丁、构建阶段和关键字策略。默认不会覆盖已有 Ebuild，只有显式传入 --force 才允许覆盖。
 
+### Python 打包和元数据
+
+选择 Python 构建方式后，向导询问 PEP 517 后端、单/多实现、PYTHON_COMPAT 和测试框架，并自动配置 distutils-r1。请根据上游实际兼容性选择 Python 版本。unittest 可指定测试目录。选择生成 metadata.xml 时，从明确的 GitHub URL 推断 remote-id，不覆盖已有文件。空依赖不再输出；需要同时用于构建和运行的依赖请显式填写 RDEPEND（可引用 DEPEND）。
+
+~~~sh
+gto ebuild create --overlay . --spec examples/python-live-spec.json --dry-run
+gto ebuild create --overlay . --spec examples/python-live-spec.json --metadata
+~~~
+
+### Fish / Zsh 命令补全
+
+安装包包含 Fish vendor completions 和 Zsh site-functions。虚拟环境或自定义前缀安装时，也可以手动启用：
+
+~~~fish
+gto completion fish | source
+~~~
+
+~~~zsh
+mkdir -p ~/.zsh/completions
+gto completion zsh > ~/.zsh/completions/_gto
+fpath=(~/.zsh/completions $fpath)
+autoload -Uz compinit && compinit
+~~~
+
+Zsh 的 fpath 和 compinit 设置可放入 ~/.zshrc。补全支持子命令、选项、语言、仓库名称及已选仓库中的软件包；路径由 Shell 原生补全。
+
 ### 2. Manifest 生成
 
 检查 Ebuild 后，显式调用 Portage 生成或更新软件包目录下的 Manifest：
@@ -182,7 +208,7 @@ gto overlay check /var/db/repos/my-overlay --format json
 没有发现问题，Overlay 结构看起来正常。
 ~~~
 
-这只是轻量级结构检查，不能替代 pkgcheck、repoman 或实际构建。
+这只是轻量级结构检查，不能替代 pkgcheck 或实际构建。
 
 ### 5. Portage 更新计划报告
 
@@ -247,7 +273,7 @@ CLI 默认跟随系统语言。网站提供 EN / 中文切换，并会在浏览�
 - 默认保护已有 Ebuild，除非显式传入 --force。
 - Manifest 生成和 pkgcheck 是独立的显式命令。
 - GTO 不会运行 emerge、安装或卸载软件包、修改 make.conf、改变 USE/KEYWORDS 策略，也不会自动修复 QA 问题。
-- 继承 eclass 不会自动配置其专属变量或依赖。
+- Python 模板自动配置 distutils-r1；其他额外 eclass 仍需人工检查。
 - 更新计划解析和 Overlay 检查属于辅助功能。生成结果必须经过人工审查，并使用 Gentoo 工具验证。
 
 ## 许可证

@@ -39,7 +39,7 @@ body[data-lang="zh"] .lang-en{display:none}body[data-lang="en"] .lang-zh{display
 <a href="#plan"><span class="lang-en">8. Update reports</span><span class="lang-zh">8. 更新报告</span></a>
 <a href="#doctor"><span class="lang-en">9. Doctor</span><span class="lang-zh">9. 环境诊断</span></a>
 <a href="#language"><span class="lang-en">10. Language</span><span class="lang-zh">10. 语言</span></a>
-<a href="#safety"><span class="lang-en">Safety & limitations</span><span class="lang-zh">安全边界与限制</span></a></aside>
+<a href="#python-completion"><span class="lang-en">Python / Shell completion</span><span class="lang-zh">Python / Shell 补全</span></a><a href="#safety"><span class="lang-en">Safety & limitations</span><span class="lang-zh">安全边界与限制</span></a></aside>
 <main>
 <section id="install">
 <div class="lang-en"><h2>1. Install and launch</h2><p>GTO requires Python 3.11+ and has no third-party Python runtime dependencies. A virtual environment avoids modifying Gentoo's system Python environment.</p><pre><code>git clone https://github.com/weearc/gentoo-overlay-tools.git
@@ -181,9 +181,22 @@ export GTO_LANG=zh</code></pre><p>The website language switch remembers your sel
 gto --lang zh doctor
 export GTO_LANG=zh</code></pre><p>网站语言切换会在浏览器中记住你的选择。</p></div>
 </section>
+<section id="python-completion">
+<div class="lang-en"><h2>Python packaging, metadata and shell completion</h2><p>Choose Python in the wizard to configure distutils-r1, PEP 517 backend, implementation mode, Python versions and unittest/pytest. Choose metadata generation to infer GitHub remote-id without overwriting existing metadata.xml. Empty dependency fields are omitted; explicitly specify runtime dependencies.</p><pre><code>gto ebuild create --overlay . --spec examples/python-live-spec.json --dry-run
+gto completion fish | source
+mkdir -p ~/.zsh/completions
+gto completion zsh > ~/.zsh/completions/_gto
+fpath=(~/.zsh/completions $fpath)
+autoload -Uz compinit &amp;&amp; compinit</code></pre><p>Completion supports subcommands, options, languages, repository names and package targets. The installed package includes native completion files; use the commands above for virtual environments or custom prefixes.</p></div>
+<div class="lang-zh"><h2>Python 打包、元数据与 Shell 补全</h2><p>向导选择 Python 后配置 distutils-r1、PEP 517 后端、实现模式、Python 版本及 unittest/pytest。选择生成元数据时自动识别 GitHub remote-id，保留已有 metadata.xml。空依赖字段不再输出；运行依赖需显式填写。</p><pre><code>gto ebuild create --overlay . --spec examples/python-live-spec.json --dry-run
+gto completion fish | source
+mkdir -p ~/.zsh/completions
+gto completion zsh > ~/.zsh/completions/_gto
+fpath=(~/.zsh/completions $fpath)
+autoload -Uz compinit &amp;&amp; compinit</code></pre><p>补全支持子命令、选项、语言、仓库名称和软件包。安装包包含原生补全文件；虚拟环境或自定义前缀可使用上述命令手动启用。</p></div></section>
 <section id="safety">
-<div class="lang-en"><h2>Safety and limitations</h2><ul><li>Ebuild creation writes only when explicitly invoked; <code>--dry-run</code> writes nothing.</li><li>Existing ebuilds are protected unless <code>--force</code> is passed.</li><li>Manifest generation and pkgcheck are separate explicit commands.</li><li>GTO does not run emerge, install/remove packages, edit Portage configuration, or change USE/keyword policy.</li><li>Eclass inheritance does not automatically provide eclass-specific variables or dependencies.</li><li>The plan parser and overlay checker are best-effort helpers. Review generated ebuilds and validate with Gentoo tools.</li></ul></div>
-<div class="lang-zh"><h2>安全边界与限制</h2><ul><li>只有明确执行创建命令时才会写入 Ebuild；<code>--dry-run</code> 不写文件。</li><li>默认保护已有 Ebuild，除非显式传入 <code>--force</code>。</li><li>Manifest 生成和 pkgcheck 是独立的显式命令。</li><li>GTO 不会运行 emerge、安装/卸载软件包、修改 Portage 配置或改变 USE/KEYWORDS 策略。</li><li>继承 eclass 不会自动补齐其专属变量或依赖。</li><li>更新计划解析器和 Overlay 检查器只是辅助工具。请人工审查生成的 Ebuild，并使用 Gentoo 工具验证。</li></ul></div>
+<div class="lang-en"><h2>Safety and limitations</h2><ul><li>Ebuild creation writes only when explicitly invoked; <code>--dry-run</code> writes nothing.</li><li>Existing ebuilds are protected unless <code>--force</code> is passed.</li><li>Manifest generation and pkgcheck are separate explicit commands.</li><li>GTO does not run emerge, install/remove packages, edit Portage configuration, or change USE/keyword policy.</li><li>Python packaging configures distutils-r1; other eclasses still need manual review.</li><li>The plan parser and overlay checker are best-effort helpers. Review generated ebuilds and validate with Gentoo tools.</li></ul></div>
+<div class="lang-zh"><h2>安全边界与限制</h2><ul><li>只有明确执行创建命令时才会写入 Ebuild；<code>--dry-run</code> 不写文件。</li><li>默认保护已有 Ebuild，除非显式传入 <code>--force</code>。</li><li>Manifest 生成和 pkgcheck 是独立的显式命令。</li><li>GTO 不会运行 emerge、安装/卸载软件包、修改 Portage 配置或改变 USE/KEYWORDS 策略。</li><li>Python 模板自动配置 distutils-r1；其他 eclass 仍需人工检查。</li><li>更新计划解析器和 Overlay 检查器只是辅助工具。请人工审查生成的 Ebuild，并使用 Gentoo 工具验证。</li></ul></div>
 </section>
 </main></div>
 <footer><span class="lang-en">Gentoo Overlay Tools · MIT License · <a href="https://github.com/weearc/gentoo-overlay-tools">Source code</a></span><span class="lang-zh">Gentoo Overlay Tools · MIT 许可证 · <a href="https://github.com/weearc/gentoo-overlay-tools">源代码</a></span></footer>

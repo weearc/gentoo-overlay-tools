@@ -24,3 +24,10 @@ gto = "gto.cli:main"
 
 [tool.setuptools.packages.find]
 include = ["gto*"]
+
+[tool.setuptools.package-data]
+gto = ["completions/*"]
+
+[tool.setuptools.data-files]
+"share/fish/vendor_completions.d" = ["gto/completions/gto.fish"]
+"share/zsh/site-functions" = ["gto/completions/_gto"]

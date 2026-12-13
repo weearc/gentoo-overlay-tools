@@ -5,7 +5,7 @@ from pathlib import Path
 import shutil
 
 
-TOOLS = ("emerge", "ebuild", "emaint", "pkgcheck", "pkgdev", "repoman", "git", "snapper", "btrfs", "eselect")
+TOOLS = ("emerge", "ebuild", "emaint", "pkgcheck", "pkgdev", "git", "snapper", "btrfs", "eselect")
 
 
 def inspect_environment(root: str = "/") -> dict:
@@ -20,5 +20,6 @@ def inspect_environment(root: str = "/") -> dict:
     return {
         "root": str(base),
         "tools": {name: shutil.which(name) for name in TOOLS},
+        "optional_tools": ["pkgcheck", "pkgdev", "git", "snapper", "btrfs", "eselect"],
         "paths": {path: (base / path).exists() for path in paths},
     }

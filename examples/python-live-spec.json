@@ -1,0 +1,25 @@
+{
+  "category": "app-portage",
+  "package": "gentoo-overlay-tools",
+  "version": "9999",
+  "source": "git",
+  "build_system": "python",
+  "description": "Interactive Gentoo overlay maintenance toolkit",
+  "homepage": "https://github.com/weearc/gentoo-overlay-tools",
+  "egit_repo_uri": "https://github.com/weearc/gentoo-overlay-tools.git",
+  "egit_branch": "master",
+  "license": "MIT",
+  "python": {
+    "backend": "setuptools",
+    "single_impl": true,
+    "compat": [
+      "python3_11",
+      "python3_12",
+      "python3_13",
+      "python3_14"
+    ],
+    "tests": "unittest",
+    "test_dir": "tests"
+  },
+  "metadata": true
+}

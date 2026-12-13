@@ -1,0 +1,13 @@
+#compdef gto
+# Native Zsh completion for GTO.
+_gto() {
+    local -a suggestions prior
+    prior=("${words[2,CURRENT-1]}")
+    suggestions=("${(@f)$(command gto _complete -- "${prior[@]}" "$PREFIX" 2>/dev/null)}")
+    if (( ${#suggestions} )) && [[ -n ${suggestions[1]} ]]; then
+        compadd -a suggestions
+    else
+        _files
+    fi
+}
+_gto "$@"

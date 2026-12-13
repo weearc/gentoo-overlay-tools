@@ -11,6 +11,8 @@ import shutil
 
 from . import __version__
 from .doctor import inspect_environment
+from .metadata import render_metadata
+from .completion import candidates, shell_script
 from .ebuild import create_ebuild
 from .i18n import detect_language, t
 from .overlay import check_overlay, findings_as_dict
@@ -22,7 +24,7 @@ ECLASS_CHOICES = (
     "toolchain-funcs", "flag-o-matic", "multilib", "systemd",
     "bash-completion-r1", "desktop", "xdg", "python-r1",
     "python-single-r1", "udev", "linux-info", "pam",
-    "optfeature", "unpacker", "tmpfiles",
+    "optfeature", "unpacker", "tmpfiles", "distutils-r1", "cargo", "go-module", "fish-completion",
 )
 PHASE_CHOICES = ("src_prepare", "src_configure", "src_compile", "src_install")
 
@@ -74,6 +76,7 @@ def build_parser(lang: str | None = None) -> argparse.ArgumentParser:
     create.add_argument("--output", help=t("output_help", selected_lang))
     create.add_argument("--dry-run", action="store_true", help=t("dry_run_help", selected_lang))
     create.add_argument("--force", action="store_true", help=t("force_help", selected_lang))
+    create.add_argument("--metadata", action="store_true", help=t("metadata_help", selected_lang))
 
     manifest = ebuild_sub.add_parser("manifest", help=t("manifest_help", selected_lang))
     manifest.add_argument("path", help=t("manifest_path_help", selected_lang))
@@ -85,6 +88,8 @@ def build_parser(lang: str | None = None) -> argparse.ArgumentParser:
     qa.add_argument("--dry-run", action="store_true", help=t("dry_run_help", selected_lang))
 
     sub.add_parser("interactive", help=t("interactive_help", selected_lang))
+    completion = sub.add_parser("completion", help=t("completion_help", selected_lang))
+    completion.add_argument("shell", choices=("fish", "zsh"))
     return parser
 
 
@@ -138,6 +143,8 @@ def _print_doctor(root: str, fmt: str, lang: str) -> int:
         print(f"\n{t('tools', lang)}:")
         for name, path in result["tools"].items():
             state = f"{t('found', lang)} {path}" if path else t("missing", lang)
+            if not path and name in result["optional_tools"]:
+                state += f" ({t('optional', lang)})"
             print(f"  {state:30} {name}")
         print(f"\n{t('portage_paths', lang)}:")
         for path, exists in result["paths"].items():
@@ -252,7 +259,18 @@ def _collect_spec(lang: str) -> dict:
         ("manual", "build_manual"),
         ("cmake", "build_cmake"),
         ("meson", "build_meson"),
+        ("python", "build_python"),
     ], lang)
+    if spec["build_system"] == "python":
+        backend = _choose("python_backend", [(name, name) for name in (
+            "setuptools", "hatchling", "flit-core", "poetry-core", "pdm-backend",
+            "meson-python", "scikit-build-core", "uv-build")], lang)
+        single = _choose("python_impl", [("single", "python_single"), ("multi", "python_multi")], lang)
+        compat = _ask("python_compat", lang, default="python3_11 python3_12 python3_13 python3_14", required=True)
+        tests = _choose("python_tests", [(name, name) for name in ("none", "unittest", "pytest")], lang)
+        directory = _ask("python_test_dir", lang) if tests == "unittest" else ""
+        spec["python"] = {"backend": backend, "single_impl": single == "single",
+                          "compat": compat.split(), "tests": tests, "test_dir": directory}
     spec["eapi"] = _ask("prompt_eapi", lang, default="8", required=True)
     spec["description"] = _ask("prompt_description", lang, required=True)
     spec["homepage"] = _ask("prompt_homepage", lang, required=True)
@@ -270,7 +288,8 @@ def _collect_spec(lang: str) -> dict:
     spec["iuse"] = _collect_iuse(lang)
     spec["required_use"] = _ask("prompt_required_use", lang)
     spec["eclasses"] = _collect_eclasses(lang)
-    spec["phases"] = _collect_phases(lang)
+    spec["phases"] = [] if spec["build_system"] == "python" else _collect_phases(lang)
+    spec["metadata"] = _ask("prompt_metadata", lang, default="y").lower() in ("y", "yes")
     spec["dependencies"] = {
         scope: _collect_dependencies(scope, lang)
         for scope in ("BDEPEND", "DEPEND", "RDEPEND", "PDEPEND")
@@ -293,6 +312,8 @@ def _run_ebuild_create(args: argparse.Namespace, lang: str) -> int:
                 return 2
             spec = _collect_spec(lang)
 
+        if getattr(args, "metadata", False):
+            spec["metadata"] = True
         target, content = create_ebuild(
             args.overlay,
             spec,
@@ -303,8 +324,13 @@ def _run_ebuild_create(args: argparse.Namespace, lang: str) -> int:
         if args.dry_run:
             print(t("dry_run", lang))
             sys.stdout.write(content)
+            if spec.get("metadata"):
+                print("\n--- metadata.xml ---")
+                sys.stdout.write(render_metadata(spec))
         else:
             print(t("created", lang, path=target))
+            if spec.get("metadata"):
+                print(t("metadata_preserved", lang, path=target.parent / "metadata.xml"))
             print(t("next_manifest", lang, path=target))
             print(t("next_qa", lang))
         return 0
@@ -398,6 +424,10 @@ def _interactive_menu(lang: str) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     arguments = list(sys.argv[1:] if argv is None else argv)
+    if arguments[:2] == ["_complete", "--"]:
+        for value in candidates(build_parser("en"), arguments[2:]):
+            print(value)
+        return 0
     requested_lang = None
     for index, item in enumerate(arguments):
         if item == "--lang" and index + 1 < len(arguments):
@@ -420,6 +450,9 @@ def main(argv: list[str] | None = None) -> int:
             print(f"\n{t('goodbye', lang)}")
             return 130
 
+    if args.command == "completion":
+        sys.stdout.write(shell_script(args.shell))
+        return 0
     if args.command == "plan":
         return _print_plan(args.input, args.format, args.output, lang)
     if args.command == "overlay":

@@ -320,7 +320,7 @@ def render_ebuild(spec: dict) -> str:
         python = spec["python"]
         lines += ["", f'distutils_enable_tests {python["tests"]}']
         if python["test_dir"]:
-            lines += ["", "python_test() {", f'\teunittest discover -s {python["test_dir"]} -v', "}"]
+            lines += ["", "python_test() {", f'\teunittest -s {python["test_dir"]}', "}"]
 
     for phase in spec["phases"]:
         lines += ["", *_render_phase(phase, build_system)]

@@ -22,3 +22,15 @@ jobs:
       - run: python -m unittest discover -s tests -v
       - run: python -m pip install .
       - run: gto --help
+      - name: Check packaged shell completion
+        if: matrix.python-version == '3.14'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y fish zsh
+          gto completion fish > /tmp/gto.fish
+          gto completion zsh > /tmp/_gto
+          fish -n /tmp/gto.fish
+          zsh -n /tmp/_gto
+          fish -c 'source /tmp/gto.fish; complete -C "gto ebuild cr"' | grep -w create
+          fish -c 'source /tmp/gto.fish; complete -C "gto --lang z"' | grep -w zh
+          python -c 'import sysconfig,pathlib; p=pathlib.Path(sysconfig.get_path("data")); assert (p/"share/fish/vendor_completions.d/gto.fish").is_file(); assert (p/"share/zsh/site-functions/_gto").is_file()'

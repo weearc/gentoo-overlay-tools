@@ -19,7 +19,7 @@ class BootstrapTests(unittest.TestCase):
         self.assertIn("inherit git-r3 distutils-r1", text)
         self.assertIn("DISTUTILS_SINGLE_IMPL=1", text)
         self.assertIn("distutils_enable_tests unittest", text)
-        self.assertIn("\teunittest discover -s tests -v", text)
+        self.assertIn("\teunittest -s tests", text)
         self.assertNotIn('DEPEND=""', text)
         self.assertFalse(text.endswith("\n\n"))
 

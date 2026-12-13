@@ -1,13 +1,8 @@
 name: Pages health
 
 on:
+  # External DNS/TLS is independent of code builds and deployments.
   workflow_dispatch:
-  push:
-    branches:
-      - master
-    paths:
-      - "docs/**"
-      - ".github/workflows/pages-health.yml"
 
 permissions: {}
 
@@ -53,7 +48,8 @@ jobs:
           fi
           echo "GitHub Pages origin TLS and page response are healthy."
 
-      - name: Check Cloudflare edge response
+      - name: Check public hostname response
+        if: ${{ always() }}
         shell: bash
         run: |
           set -u
@@ -71,4 +67,4 @@ jobs:
             echo "::error::The public hostname did not return HTTP 200."
             exit 1
           fi
-          echo "Cloudflare edge and GitHub Pages origin both returned HTTP 200."
+          echo "Public hostname returned HTTP 200."

@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111827">
+  <meta name="description" content="Gentoo Overlay Tools — readable emerge plan reports and safe overlay checks.">
+  <title>Gentoo Overlay Tools — Make Gentoo maintenance clearer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root{color-scheme:dark;--bg:#0b1020;--panel:#111a2e;--muted:#9aa8c2;--text:#edf2ff;--lime:#b8f36b;--cyan:#72d8e8;--line:#26334c}
+    *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 75% -10%,#20385a 0,transparent 42%),var(--bg);color:var(--text);font-family:Manrope,system-ui,sans-serif;line-height:1.65}
+    a{color:inherit;text-decoration:none}.wrap{max-width:1120px;margin:auto;padding:0 28px}.nav{height:76px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #ffffff12}.brand{font-weight:800;letter-spacing:-.04em}.brand span{color:var(--lime)}.navlinks{display:flex;gap:24px;color:var(--muted);font-size:14px}
+    .hero{padding:104px 0 86px;display:grid;grid-template-columns:1.1fr .9fr;gap:64px;align-items:center}.eyebrow{font:12px 'DM Mono',monospace;color:var(--lime);letter-spacing:.14em;text-transform:uppercase}.hero h1{font-size:clamp(42px,6vw,70px);line-height:1.04;letter-spacing:-.065em;margin:18px 0 22px}.hero h1 em{font-style:normal;color:var(--lime)}.lead{font-size:18px;color:#b9c5d9;max-width:590px}.actions{display:flex;gap:14px;margin-top:32px;flex-wrap:wrap}.btn{padding:12px 18px;border-radius:9px;background:var(--lime);color:#101827;font-weight:800;font-size:14px}.btn.secondary{background:#ffffff0b;color:var(--text);border:1px solid var(--line)}
+    .terminal{background:#080d18;border:1px solid #34435e;border-radius:14px;box-shadow:0 30px 90px #0008;overflow:hidden;font:13px/1.8 'DM Mono',monospace}.termbar{padding:13px 16px;border-bottom:1px solid #ffffff12;color:#8291aa}.dots{display:inline-flex;gap:6px;margin-right:10px}.dots i{width:8px;height:8px;border-radius:50%;background:#53627a}.termcontent{padding:22px;color:#c7d4e8}.prompt{color:var(--lime)}.cyan{color:var(--cyan)}.warn{color:#f6c66b}.muted{color:#71819c}
+    .section{padding:72px 0;border-top:1px solid #ffffff12}.section h2{font-size:32px;letter-spacing:-.04em;margin:8px 0 12px}.sub{color:var(--muted);max-width:680px}.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:34px}.card{padding:24px;border:1px solid var(--line);border-radius:13px;background:linear-gradient(145deg,#152039,#10182a)}.num{font:12px 'DM Mono';color:var(--lime)}.card h3{margin:13px 0 8px}.card p{margin:0;color:var(--muted);font-size:14px}.steps{display:grid;grid-template-columns:repeat(2,1fr);gap:18px;margin-top:30px}.step{padding:22px;border-left:2px solid var(--lime);background:#ffffff06}.step code{font:12px 'DM Mono';color:var(--cyan);display:block;white-space:pre-wrap;margin-top:12px}.footer{padding:34px 0;color:var(--muted);font-size:13px;border-top:1px solid #ffffff12;display:flex;justify-content:space-between;gap:20px}
+    @media(max-width:800px){.hero{grid-template-columns:1fr;padding:72px 0}.cards{grid-template-columns:1fr}.steps{grid-template-columns:1fr}.navlinks{gap:12px}.navlinks a:nth-child(2){display:none}.footer{flex-direction:column}}
+  </style>
+</head>
+<body>
+  <header class="wrap nav">
+    <a class="brand" href="#">GENTOO<span>/</span>TOOLS</a>
+    <nav class="navlinks"><a href="#features">Features</a><a href="#usage">How to use</a><a href="https://github.com/weearc/gentoo-overlay-tools">GitHub ↗</a></nav>
+  </header>
+  <main class="wrap">
+    <section class="hero">
+      <div>
+        <div class="eyebrow">A practical toolkit for Gentoo maintainers</div>
+        <h1>Make Gentoo<br><em>easier to read.</em></h1>
+        <p class="lead">Turn noisy emerge plans into clear reports. Catch common overlay structure issues. Inspect your system without changing a thing.</p>
+        <div class="actions"><a class="btn" href="https://github.com/weearc/gentoo-overlay-tools">View on GitHub ↗</a><a class="btn secondary" href="#usage">Get started</a></div>
+      </div>
+      <div class="terminal">
+        <div class="termbar"><span class="dots"><i></i><i></i><i></i></span>gto · update review</div>
+        <div class="termcontent">
+          <div><span class="prompt">$</span> gto plan emerge-plan.txt</div>
+          <br><div class="cyan">Gentoo update plan</div>
+          <div>Packages: 51</div><div>New: 16　Upgrades: 22　Rebuilds: 3</div>
+          <div>Binary/source: 48 / 3</div><div>Parsed download size: 401.55 MiB</div><br>
+          <div class="warn">! Review signals</div><div>• masked dependency: ~amd64</div><div>• skipped update: unsatisfied dependency</div><div>• binary package USE mismatch</div><br>
+          <div class="muted">Read-only report · no system changes</div>
+        </div>
+      </div>
+    </section>
+    <section class="section" id="features">
+      <div class="eyebrow">What it does</div><h2>Small tools. Clear signals.</h2>
+      <p class="sub">GTO is built for everyday maintenance workflows: understand what Portage is proposing, inspect your own overlay, and quickly check the tools available on a machine.</p>
+      <div class="cards">
+        <article class="card"><div class="num">01 / PLAN</div><h3>Understand updates</h3><p>Summarize package actions, binary and source builds, download sizes, masked dependencies, skipped updates, blockers and USE mismatches.</p></article>
+        <article class="card"><div class="num">02 / OVERLAY</div><h3>Keep overlays tidy</h3><p>Check repository metadata, ebuild placement, EAPI declarations, Manifests and XML metadata before you push.</p></article>
+        <article class="card"><div class="num">03 / DOCTOR</div><h3>Know your environment</h3><p>Check common maintenance tools and important Portage paths without dumping configuration values.</p></article>
+      </div>
+    </section>
+    <section class="section" id="usage">
+      <div class="eyebrow">Getting started</div><h2>Up and running in minutes.</h2>
+      <p class="sub">Python 3.11+ is all you need. GTO has no runtime third-party dependencies.</p>
+      <div class="steps">
+        <div class="step"><strong>1. Clone the repository</strong><code>git clone https://github.com/weearc/gentoo-overlay-tools.git
+cd gentoo-overlay-tools
+python -m pip install .</code></div>
+        <div class="step"><strong>2. Review an update plan</strong><code>emerge --pretend --verbose --tree @world > plan.txt
+gto plan plan.txt --format markdown</code></div>
+        <div class="step"><strong>3. Check your overlay</strong><code>gto overlay check /var/db/repos/my-overlay</code></div>
+        <div class="step"><strong>4. Inspect your system</strong><code>gto doctor
+gto doctor --format json</code></div>
+      </div>
+    </section>
+    <section class="section">
+      <div class="eyebrow">Safety first</div><h2>Read-only by design.</h2>
+      <p class="sub">GTO does not run emerge, edit Portage configuration, generate Manifests, rewrite ebuilds, or automatically unmask packages. It helps you understand the situation; you stay in control of the decision.</p>
+    </section>
+  </main>
+  <footer class="wrap footer"><span>Gentoo Overlay Tools · MIT License</span><span>Made for curious Gentoo users · <a href="https://github.com/weearc/gentoo-overlay-tools">Source code ↗</a></span></footer>
+</body>
+</html>

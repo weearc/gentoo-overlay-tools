@@ -98,7 +98,18 @@ The diagnostic command checks for common tools such as `emerge`, `emaint`, `pkgc
 
 ## Documentation site
 
-The documentation website lives in [`docs/`](docs/). Once GitHub Pages is enabled with **Settings → Pages → Build and deployment → GitHub Actions**, pushes to `master` deploy the site automatically.
+The documentation website is published from `docs/` using GitHub Actions.
+
+To enable it:
+
+1. Open the repository on GitHub.
+2. Go to **Settings → Pages**.
+3. Under **Build and deployment**, set **Source** to **GitHub Actions**.
+4. Under **Custom domain**, enter `repo.weearc.top` and save.
+5. Keep the DNS record at your DNS provider as a CNAME: `repo` → `weearc.github.io`.
+6. Once GitHub verifies the DNS record and HTTPS is ready, enable **Enforce HTTPS**.
+
+The published `docs/CNAME` file preserves the custom domain across deployments. If the domain is still attached to another GitHub Pages repository, detach it there before assigning it to this repository.
 
 ## Development
 

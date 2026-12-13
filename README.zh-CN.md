@@ -6,6 +6,8 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-purple.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB.svg)](https://www.python.org/)
 
+[Project website](https://repo.weearc.top/gentoo-overlay-tools/)
+
 **面向 Gentoo Overlay、Ebuild 创建与系统维护的交互式工具箱。**
 
 GTO 帮助 Gentoo 用户理解 Portage 更新计划，通过交互式向导创建 ebuild 初始模板，并维护自己的 Overlay。它面向希望自行掌控软件来源、关键字、USE 标记、SLOT 和更新策略的用户。

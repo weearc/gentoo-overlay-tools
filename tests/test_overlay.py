@@ -11,7 +11,7 @@ class OverlayTests(unittest.TestCase):
             findings = check_overlay(tmp)
         messages = " ".join(item.message for item in findings)
         self.assertIn("layout configuration", messages)
-        self.assertIn("Repository name", messages)
+        self.assertIn("repository name file", messages)
 
     def test_valid_minimal_overlay(self):
         with tempfile.TemporaryDirectory() as tmp:
